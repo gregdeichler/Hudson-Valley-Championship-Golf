@@ -16,7 +16,7 @@ DRIVER = r"""
   let target = null, last = '', lastChange = 0, t = 0;
   const startRound = () => {
     g.golferIdx = Math.floor(R() * g.roster.length);
-    g.courseIdx = Math.floor(R() * 13);
+    g.courseIdx = Math.floor(R() * 21);
     g.pro = R() < 0.5;
     const r = R();
     if (r < 0.25) g.startMini(['ctp', 'drive', 'putt'][Math.floor(R() * 3)]);

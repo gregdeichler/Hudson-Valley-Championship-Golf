@@ -4,7 +4,7 @@
 import type { HoleDef, Course, Ell, Building, Line } from './holes';
 
 type Shape = 'S' | 'L' | 'R' | 'LR' | 'RL';
-type Haz = 'creek' | 'pondFront' | 'pondLeft' | 'pondRight' | 'carry' | 'creekSide';
+type Haz = 'creek' | 'pondFront' | 'pondLeft' | 'pondRight' | 'carry' | 'creekSide' | 'pondMid';
 interface Spec {
   name: string; par: number; yards: number; hcp: number;
   /** S straight, L/R dogleg, LR/RL double dogleg (par 5s). */
@@ -25,7 +25,7 @@ interface Spec {
   /** One huge specimen tree beside the landing area. */
   bigTree?: boolean;
 }
-interface Style { seed: number; trees: HoleDef['trees']; width: number; slope: number; river?: 'top' | 'bottom' }
+interface Style { seed: number; trees: HoleDef['trees']; width: number; slope: number; river?: 'top' | 'bottom'; look?: HoleDef['look'] }
 
 const rad = (d: number) => (d * Math.PI) / 180;
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -114,6 +114,7 @@ function gen(sp: Spec, st: Style, idx: number): HoleDef {
   const creeks: Line[] = [];
   for (const hz of sp.haz ?? []) {
     if (hz === 'pondFront') { const [rx, ry] = across(L - 30, 24, 13); water.push(E(at(L - 30) as unknown as [number, number], rx, ry)); }
+    if (hz === 'pondMid') { const [rx, ry] = across(L * 0.55, Math.round(width * 0.45), 18); water.push(E(at(L * 0.55) as unknown as [number, number], rx, ry)); }
     if (hz === 'carry') { const [rx, ry] = across(L * 0.5, 26, Math.min(40, L * 0.22)); water.push(E(at(L * 0.5) as unknown as [number, number], rx, ry)); }
     if (hz === 'pondLeft' || hz === 'pondRight') {
       const sd = hz === 'pondRight' ? 1 : -1;
@@ -177,7 +178,7 @@ function gen(sp: Spec, st: Style, idx: number): HoleDef {
   return {
     name: sp.name, par: sp.par, yards: L, hcp: sp.hcp, w, h, seed,
     tee: { x: tx, y: ty }, fairway, green, pins, bunkers, water, creeks, buildings, paths, forests, specimens,
-    trees: st.trees, slope, river: st.river,
+    trees: st.trees, slope, river: st.river, look: st.look,
   };
 }
 
@@ -341,4 +342,127 @@ const DINSMORE_B = course('dinsmore-back', 'DINSMORE GC - BACK 9', 'DINSMORE B9'
   { name: 'LAST ONE', par: 4, yards: 340, hcp: 14, shape: 'R', specimens: 2, build: [{ kind: 'clubhouse', at: 'green', side: 'L', w: 44, h: 26 }] },
 ], 10);
 
-export const MORE_COURSES: Course[] = [CASPERKILL, CASPERKILL_B, MCCANN, MCCANN_B, BAIRD, BAIRD_B, BEEKMAN, BEEKMAN_V, BEEKMAN_H, DINSMORE, DINSMORE_B];
+// ---------------------------------------------------------------- more of the valley (front nines)
+
+// The Links at Union Vale, LaGrangeville: Stephen Kay, 2000. A links on a nearly treeless
+// site with views of the hills and Catskills: golden fescue, open, wide, windy.
+const UNION_VALE = course('unionvale', 'LINKS AT UNION VALE', 'UNION VALE', 'LAGRANGEVILLE',
+  { seed: 900, width: 40, slope: 1.2, look: { deep: 'fescue' }, trees: { rough: 0.006, clearance: 30, scale: 1.1, autumn: 0.5 } }, [
+  { name: 'PARLIMAN', par: 4, yards: 407, hcp: 2, shape: 'R', turn: 14, fb: 2, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 50, h: 28 }] },
+  { name: 'THE DUNES', par: 5, yards: 491, hcp: 4, shape: 'LR', fb: 3 },
+  { name: 'FESCUE CARRY', par: 3, yards: 202, hcp: 16, gb: 3 },
+  { name: 'LINKSLAND', par: 4, yards: 373, hcp: 8, shape: 'L', turn: 18, fb: 2 },
+  { name: 'CATSKILL VIEW', par: 4, yards: 367, hcp: 6, fb: 2, haz: ['pondLeft'] },
+  { name: 'POT BUNKERS', par: 4, yards: 364, hcp: 18, fb: 3, gb: 3 },
+  { name: 'THE WIND', par: 3, yards: 180, hcp: 12, gb: 2 },
+  { name: 'LONG GRASS', par: 5, yards: 472, hcp: 14, shape: 'R', turn: 18, fb: 3 },
+  { name: 'HOME LINKS', par: 4, yards: 351, hcp: 10, shape: 'L', fb: 2, build: [{ kind: 'clubhouse', at: 'green', side: 'R', w: 50, h: 28 }] },
+]);
+
+// Red Hook Golf Club: semi-private, 1930s; undulating, double-tiered greens, and the par-5 3rd
+// has a lake in the middle of the fairway.
+const RED_HOOK = course('redhook', 'RED HOOK GOLF CLUB', 'RED HOOK', 'RED HOOK',
+  { seed: 1000, width: 32, slope: 1.45, trees: { rough: 0.11, clearance: 8, scale: 1.3, autumn: 0.55 } }, [
+  { name: 'ROUTE 199', par: 4, yards: 362, hcp: 7, shape: 'R', turn: 16, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 48, h: 28 }] },
+  { name: 'THE SHORT ONE', par: 3, yards: 156, hcp: 17, gb: 3 },
+  { name: 'THE LAKE', par: 5, yards: 511, hcp: 11, haz: ['pondMid'], fb: 1 },
+  { name: 'TIERS', par: 4, yards: 372, hcp: 5, shape: 'L', turn: 20 },
+  { name: 'ORCHARD ROAD', par: 5, yards: 454, hcp: 13, shape: 'RL', fb: 2 },
+  { name: 'RHINEBECK', par: 3, yards: 135, hcp: 15, haz: ['pondFront'] },
+  { name: 'THE TOUGHEST', par: 4, yards: 399, hcp: 1, shape: 'R', turn: 26, forest: 'corner', fb: 2 },
+  { name: 'FARM FIELD', par: 4, yards: 358, hcp: 3, shape: 'L', turn: 22, haz: ['creek'] },
+  { name: 'UP TO THE CLUB', par: 4, yards: 319, hcp: 9, build: [{ kind: 'clubhouse', at: 'green', side: 'R', w: 48, h: 28 }] },
+]);
+
+// Apple Greens, Highland: family-run since 1995; the One nine winds through apple orchards
+// on flat land, with lots of doglegs to the left.
+const APPLE_GREENS = course('applegreens', 'APPLE GREENS - ONE NINE', 'APPLE GREENS', 'HIGHLAND',
+  { seed: 1100, width: 32, slope: 1.0, trees: { rough: 0.16, clearance: 8, scale: 1.0, autumn: 0.35, apples: 0.6 } }, [
+  { name: 'SOUTH STREET', par: 4, yards: 401, hcp: 11, shape: 'L', turn: 18, build: [{ kind: 'clubhouse', at: 'tee', side: 'R', w: 48, h: 28 }, { kind: 'barn', at: 'green', side: 'L', w: 30, h: 24 }] },
+  { name: 'MACINTOSH', par: 4, yards: 360, hcp: 9, shape: 'L', turn: 24, forest: 'corner' },
+  { name: 'CORTLAND', par: 3, yards: 185, hcp: 15, gb: 2 },
+  { name: 'THE LONG ROW', par: 5, yards: 610, hcp: 1, shape: 'LR', fb: 3 },
+  { name: 'EMPIRE', par: 3, yards: 156, hcp: 17, haz: ['pondFront'] },
+  { name: 'HONEYCRISP', par: 5, yards: 538, hcp: 5, shape: 'L', turn: 20, fb: 2 },
+  { name: 'CIDER MILL', par: 4, yards: 350, hcp: 13, shape: 'R', turn: 18 },
+  { name: 'THE PICKERS', par: 4, yards: 364, hcp: 7, shape: 'L', turn: 26, forest: 'corner' },
+  { name: 'FARM STAND', par: 4, yards: 445, hcp: 3, shape: 'L', turn: 16, fb: 2, build: [{ kind: 'barn', at: 'green', side: 'R', w: 34, h: 28 }] },
+]);
+
+// Wiltwyck, Kingston: Robert Trent Jones Sr., 1954; once private, now open to the public.
+// Big bunkers, rolling parkland, the Catskills behind.
+const WILTWYCK = course('wiltwyck', 'WILTWYCK GOLF CLUB', 'WILTWYCK', 'KINGSTON',
+  { seed: 1200, width: 32, slope: 1.35, trees: { rough: 0.12, clearance: 8, scale: 1.3, autumn: 0.5, pines: 0.15 } }, [
+  { name: 'STEWARD LANE', par: 4, yards: 415, hcp: 5, shape: 'R', turn: 14, fb: 2, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 52, h: 30 }] },
+  { name: 'THE REACH', par: 5, yards: 502, hcp: 17, shape: 'LR', fb: 2 },
+  { name: 'ESOPUS', par: 4, yards: 394, hcp: 9, haz: ['creek'] },
+  { name: 'RTJ', par: 4, yards: 395, hcp: 1, shape: 'L', turn: 24, forest: 'corner', fb: 2, gb: 3 },
+  { name: 'LONG THREE', par: 3, yards: 210, hcp: 11, gb: 3 },
+  { name: 'CATSKILL', par: 4, yards: 362, hcp: 13, shape: 'R', turn: 20 },
+  { name: 'THE MARATHON', par: 5, yards: 572, hcp: 7, shape: 'RL', fb: 3, haz: ['pondRight'] },
+  { name: 'SHORT HOLE', par: 3, yards: 181, hcp: 15, haz: ['carry'] },
+  { name: 'HOMEWARD', par: 4, yards: 440, hcp: 3, shape: 'L', turn: 18, fb: 2, build: [{ kind: 'clubhouse', at: 'green', side: 'R', w: 52, h: 30 }] },
+]);
+
+// Centennial, Carmel: Larry Nelson, 1998, 27 holes; rolling hills, ponds and natural rock
+// outcroppings. This is the Fairways nine.
+const CENTENNIAL = course('centennial', 'CENTENNIAL - FAIRWAYS NINE', 'CENTENNIAL', 'CARMEL',
+  { seed: 1300, width: 30, slope: 1.35, trees: { rough: 0.13, clearance: 7, scale: 1.3, autumn: 0.5, rocks: 0.18 } }, [
+  { name: 'SIMPSON ROAD', par: 4, yards: 366, hcp: 9, shape: 'L', turn: 16, build: [{ kind: 'clubhouse', at: 'tee', side: 'R', w: 52, h: 30 }] },
+  { name: 'OUTCROP', par: 5, yards: 512, hcp: 3, shape: 'RL', fb: 2, forest: 'corner' },
+  { name: 'NELSON', par: 4, yards: 414, hcp: 1, shape: 'R', turn: 24, haz: ['pondRight'] },
+  { name: 'GRANITE', par: 4, yards: 325, hcp: 15, shape: 'L', turn: 30 },
+  { name: 'THE LEDGE', par: 3, yards: 194, hcp: 11, haz: ['carry'] },
+  { name: 'PUTNAM', par: 4, yards: 387, hcp: 7, haz: ['creek'] },
+  { name: 'STONE WALL', par: 3, yards: 169, hcp: 17, gb: 3 },
+  { name: 'THE HILLS', par: 5, yards: 458, hcp: 13, shape: 'LR', fb: 2 },
+  { name: 'LAST POND', par: 4, yards: 407, hcp: 5, shape: 'R', turn: 18, haz: ['pondFront'], build: [{ kind: 'clubhouse', at: 'green', side: 'L', w: 52, h: 30 }] },
+]);
+
+// Trump National Hudson Valley, Hopewell Junction (formerly Branton Woods): a former bison farm
+// with three lakes and lots of bunkers.
+const TRUMP_HV = course('trumphv', 'TRUMP NATIONAL HUDSON VALLEY', 'TRUMP NATL HV', 'HOPEWELL JCT',
+  { seed: 1400, width: 34, slope: 1.3, trees: { rough: 0.08, clearance: 10, scale: 1.3, autumn: 0.45 } }, [
+  { name: 'STORMVILLE RD', par: 4, yards: 406, hcp: 5, fb: 2, gb: 3, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 56, h: 32 }] },
+  { name: 'BISON FARM', par: 5, yards: 562, hcp: 1, shape: 'LR', fb: 3, haz: ['pondLeft'] },
+  { name: 'FIRST LAKE', par: 3, yards: 156, hcp: 17, haz: ['carry'], gb: 2 },
+  { name: 'THE VALLEY', par: 5, yards: 514, hcp: 9, shape: 'R', turn: 16, fb: 3 },
+  { name: 'MEADOW', par: 4, yards: 365, hcp: 7, shape: 'L', turn: 20, fb: 2 },
+  { name: 'SECOND LAKE', par: 4, yards: 376, hcp: 3, shape: 'R', turn: 22, haz: ['pondRight'], gb: 3 },
+  { name: 'FOOTHILLS', par: 3, yards: 171, hcp: 13, gb: 4 },
+  { name: 'THE STREAM', par: 4, yards: 318, hcp: 15, haz: ['creek'], fb: 2 },
+  { name: 'THIRD LAKE', par: 4, yards: 364, hcp: 11, shape: 'L', turn: 18, haz: ['pondFront'], build: [{ kind: 'clubhouse', at: 'green', side: 'R', w: 56, h: 32 }] },
+]);
+
+// Stony Ford, Montgomery: Orange County's course, Hal Purdy 1968; lots of doglegs,
+// tight neighboring fairways and solid par 3s.
+const STONY_FORD = course('stonyford', 'STONY FORD GOLF COURSE', 'STONY FORD', 'MONTGOMERY',
+  { seed: 1500, width: 30, slope: 1.1, trees: { rough: 0.15, clearance: 6, scale: 1.25, autumn: 0.5 } }, [
+  { name: 'ROUTE 416', par: 5, yards: 489, hcp: 3, shape: 'R', turn: 16, fb: 2, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 48, h: 28 }] },
+  { name: 'DOGLEG ONE', par: 4, yards: 357, hcp: 5, shape: 'L', turn: 28, forest: 'corner' },
+  { name: 'THE HARD ONE', par: 4, yards: 421, hcp: 1, shape: 'R', turn: 26, forest: 'corner', fb: 2 },
+  { name: 'BIG THREE', par: 3, yards: 230, hcp: 17, gb: 2 },
+  { name: 'DOGLEG TWO', par: 4, yards: 362, hcp: 11, shape: 'R', turn: 30, forest: 'corner' },
+  { name: 'WALLKILL', par: 4, yards: 425, hcp: 9, shape: 'L', turn: 20, haz: ['creek'] },
+  { name: 'OVER THE POND', par: 3, yards: 208, hcp: 13, haz: ['carry'] },
+  { name: 'NEIGHBORS', par: 4, yards: 363, hcp: 15, shape: 'L', turn: 24, forest: 'both' },
+  { name: 'COUNTY LINE', par: 5, yards: 475, hcp: 7, shape: 'RL', fb: 2, build: [{ kind: 'clubhouse', at: 'green', side: 'R', w: 48, h: 28 }] },
+]);
+
+// The Powelton Club, Newburgh: founded 1892, private; Devereux Emmet greens that are wild and
+// sloping, big old trees above the Hudson in Balmville.
+const POWELTON = course('powelton', 'THE POWELTON CLUB', 'POWELTON', 'NEWBURGH',
+  { seed: 1600, width: 30, slope: 1.6, river: 'top', trees: { rough: 0.1, clearance: 8, scale: 1.4, autumn: 0.55 } }, [
+  { name: 'BALMVILLE', par: 4, yards: 347, hcp: 7, shape: 'R', turn: 16, specimens: 2, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 54, h: 30 }] },
+  { name: 'SHORT FOUR', par: 4, yards: 236, hcp: 17, gb: 3 },
+  { name: 'EMMET', par: 3, yards: 179, hcp: 11, gb: 3 },
+  { name: 'THE LONG ONE', par: 5, yards: 421, hcp: 15, shape: 'L', turn: 18, fb: 2 },
+  { name: 'RIVER VIEW', par: 4, yards: 376, hcp: 3, shape: 'R', turn: 22, specimens: 2 },
+  { name: '1892', par: 4, yards: 327, hcp: 5, shape: 'L', turn: 20, forest: 'corner' },
+  { name: 'PUNCHBOWL', par: 3, yards: 171, hcp: 9, gb: 3 },
+  { name: 'OLD OAKS', par: 4, yards: 317, hcp: 13, specimens: 3 },
+  { name: 'THE CLUBHOUSE', par: 4, yards: 393, hcp: 1, shape: 'R', turn: 18, fb: 2, build: [{ kind: 'clubhouse', at: 'green', side: 'L', w: 54, h: 30 }] },
+]);
+
+export const MORE_COURSES: Course[] = [CASPERKILL, CASPERKILL_B, MCCANN, MCCANN_B, BAIRD, BAIRD_B, BEEKMAN, BEEKMAN_V, BEEKMAN_H, DINSMORE, DINSMORE_B,
+  UNION_VALE, RED_HOOK, APPLE_GREENS, WILTWYCK, CENTENNIAL, TRUMP_HV, STONY_FORD, POWELTON];

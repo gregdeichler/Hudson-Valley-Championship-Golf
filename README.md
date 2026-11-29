@@ -21,6 +21,14 @@ Every course uses the real pars, yardages and handicaps from its scorecard. Hole
 | James Baird State Park | Pleasant Valley | Front 9, Back 9 | RTJ on flat old farmland: wide, long par 5s, pines, barns and a silo |
 | Beekman | Hopewell Junction | Taconic, Valley, Highland | Taconic: narrow and wet. Valley: rolling, with a giant oak. Highland: the climb toward Stormville Mountain |
 | Dinsmore | Staatsburg | Front 9, Back 9 | One of the oldest courses in the US: no water hazards, big old trees, the Hudson and the Staatsburgh mansion |
+| Links at Union Vale | LaGrangeville | Front 9 | Stephen Kay's links: nearly treeless, golden fescue, wide and windy |
+| Red Hook Golf Club | Red Hook | Front 9 | Tiered, undulating greens; a lake in the middle of the 3rd fairway |
+| Apple Greens | Highland | One nine | Through the apple orchards, lots of doglegs left |
+| Wiltwyck Golf Club | Kingston | Front 9 | Robert Trent Jones Sr. parkland with big bunkers |
+| Centennial | Carmel | Fairways nine | Larry Nelson's rolling hills, ponds and granite outcroppings |
+| Trump National Hudson Valley | Hopewell Junction | Front 9 | Former bison farm: three lakes and lots of bunkers |
+| Stony Ford | Montgomery | Front 9 | Orange County's course: doglegs and long par 3s |
+| The Powelton Club | Newburgh | Front 9 | 1892 club above the Hudson with wild, sloping greens |
 
 Each nine is its own round with its own top-score board; back nines are numbered 10–18. A small set of practice holes is included too.
 
@@ -91,7 +99,7 @@ Copy everything in `dist/` to any web server (or GitHub Pages). Everything works
 | `POST /api/scores/:board` | `{ player, name, golfer, score, toPar, pro, won, date }`; keeps each player's best → `{ saved, rank }` |
 | `DELETE /api/scores/:board/:NAME` | `Authorization: Bearer $ADMIN_TOKEN` |
 
-Boards are course ids (`vassar`, `casperkill`, `casperkill-back`, …), `daily-YYYY-MM-DD` and `mini-ctp` / `mini-drive` / `mini-putt`. Lower is better; higher-is-better mini games are stored negated. Each browser gets a private random player id; names are limited to the game font's characters. The server is one file with no npm dependencies (Node's built-in `http` and `sqlite`), with per-IP rate limiting on posts.
+Boards are course ids (`vassar`, `casperkill`, `casperkill-back`, `unionvale`, …), `daily-YYYY-MM-DD` and `mini-ctp` / `mini-drive` / `mini-putt`. Lower is better; higher-is-better mini games are stored negated. Each browser gets a private random player id; names are limited to the game font's characters. The server is one file with no npm dependencies (Node's built-in `http` and `sqlite`), with per-IP rate limiting on posts.
 
 Remove an entry:
 ```sh
@@ -130,7 +138,7 @@ Tuning knobs live at the top of `physics.ts` and in `golfers.ts`. New courses ar
 ## Pixel art
 All art is drawn as code with [pxl](https://github.com/uilianks/pxl) (MIT) in `art/`:
 - `golfer_parts.px.js`: bodies (3 builds × 5 swing frames) and 168 heads (7 hair styles × 4 facial hair × 3 hats, front and turned), drawn in placeholder colors that the game recolors per golfer, so every built-in and player-made golfer works.
-- `course.px.js`: seamless ground tiles, broadleaf trees (5 sizes × 4 fall colors), pines and spruces, building textures, flag, ball, cup, tee markers, deer, geese and a groundhog.
+- `course.px.js`: seamless ground tiles (plus links fescue), broadleaf trees (5 sizes × 4 fall colors), pines and spruces, apple trees, boulders, building textures, flag, ball, cup, tee markers, deer, geese and a groundhog.
 - `ui.px.js`: the title logo and app icon.
 
 Rebuild: in `art/`, run `node <pxl>/bin/pxl.js build <name>.px.js --no-preview` for golfer_parts, course and ui, then `python3 pack.py` (writes `src/atlas.ts`), then `npm run build`.

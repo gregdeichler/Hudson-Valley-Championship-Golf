@@ -2,7 +2,7 @@
 # Run from the art/ folder after building the .px.js files with pxl (see README).
 import json, base64, io, sys
 from PIL import Image
-SHEETS = ['golfer_bodies', 'golfer_heads', 'ground', 'ground2', 'trees', 'pines', 'wildlife', 'buildings', 'buildings2', 'props']
+SHEETS = ['golfer_bodies', 'golfer_heads', 'ground', 'ground2', 'trees', 'pines', 'extras', 'wildlife', 'buildings', 'buildings2', 'props']
 SINGLES = {'logo_golf': 'out/sprites/logo_golf.png', 'icon': 'out/sprites/icon.png'}
 items = []
 for sh in SHEETS:

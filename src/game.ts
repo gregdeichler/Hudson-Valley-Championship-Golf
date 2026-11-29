@@ -2537,7 +2537,7 @@ export class Game {
     drawText(ctx, 'HV CHAMPIONSHIP', W / 2, 4, '#ffec27', 2, 'center');
     const [lw] = frameSize('logo_golf');
     drawSpr(ctx, 'logo_golf', Math.round(W / 2 - lw / 2), 17);
-    drawText(ctx, 'HUDSON VALLEY TOUR - V1.3', W / 2, 46, '#29adff', 1, 'center');
+    drawText(ctx, 'HUDSON VALLEY TOUR - V1.4', W / 2, 46, '#29adff', 1, 'center');
 
     const g = this.golfer;
     this.panel(84, 54, 152, 70);

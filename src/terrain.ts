@@ -152,9 +152,9 @@ export class Terrain {
     const hole = this.hole;
     const rng = mulberry32(hole.seed * 977);
     const fwHalf = Math.max(...hole.fairway.map((f) => f.width / 2));
-    const cfg = { rough: 0.04, clearance: 12, scale: 1, autumn: 0, pines: 0, ...(hole.trees ?? {}) };
-    // 0 summer green, 1-3 autumn (orange, red, yellow), 4 pine, 5 spruce
-    const pal = () => (rng() < cfg.pines ? 4 + (rng() < 0.35 ? 1 : 0) : rng() < cfg.autumn ? 1 + Math.floor(rng() * 3) : 0);
+    const cfg = { rough: 0.04, clearance: 12, scale: 1, autumn: 0, pines: 0, apples: 0, rocks: 0, ...(hole.trees ?? {}) };
+    // 0 summer green, 1-3 autumn (orange, red, yellow), 4 pine, 5 spruce, 6 apple, 7 boulder
+    const pal = () => (rng() < cfg.rocks ? 7 : rng() < cfg.apples ? 6 : rng() < cfg.pines ? 4 + (rng() < 0.35 ? 1 : 0) : rng() < cfg.autumn ? 1 + Math.floor(rng() * 3) : 0);
     const maskAt = (x: number, y: number) => {
       const xi = Math.floor(x), yi = Math.floor(y);
       return xi < 0 || yi < 0 || xi >= this.w || yi >= this.h ? 0 : this.mask[yi * this.w + xi];
@@ -188,11 +188,15 @@ export class Terrain {
         if (!inForest && clearance < fwHalf + cfg.clearance && s !== S.OB) continue;
         let p = cfg.rough;
         if (s === S.OB) p = 0.85;
-        else if (s === S.DEEP) p = 0.5;
+        else if (s === S.DEEP) p = hole.look?.deep === 'fescue' ? 0.06 : 0.5;
         if (inForest) p = 0.7;
         if (rng() > p) continue;
-        const r = (3 + rng() * 2.5) * (s === S.OB ? 1 : cfg.scale);
-        add({ id: id++, x, y, r, h: (9 + rng() * 7) * (s === S.OB ? 1 : cfg.scale), pal: pal() });
+        const kind = pal();
+        let r = (3 + rng() * 2.5) * (s === S.OB ? 1 : cfg.scale);
+        let h = (9 + rng() * 7) * (s === S.OB ? 1 : cfg.scale);
+        if (kind === 6) { r = Math.min(r, 5.5); h = Math.min(h, 9); }
+        if (kind === 7) { r = 2.2 + rng() * 2; h = 3; }
+        add({ id: id++, x, y, r, h, pal: kind });
       }
     }
     this.trees.sort((a, b) => a.y - b.y);
@@ -257,7 +261,7 @@ export function renderTerrain(t: Terrain): HTMLCanvasElement {
       const shade = (q: RGB, k: number): RGB => [q[0] * k, q[1] * k, q[2] * k];
       switch (s) {
         case S.OB: c = tileRGB('ob', x, y); break;
-        case S.DEEP: c = tileRGB('deep_rough', x, y); break;
+        case S.DEEP: c = tileRGB(t.hole.look?.deep ?? 'deep_rough', x, y); break;
         case S.ROUGH: {
           c = tileRGB('rough', x, y);
           if (neighbors.some((q) => q === S.FAIRWAY || q === S.FRINGE || q === S.TEE)) c = shade(c, 0.86);
@@ -420,10 +424,13 @@ function drawTree(ctx: CanvasRenderingContext2D, tr: Tree): void {
   // shadow toward the lower right
   ctx.fillStyle = 'rgba(8,28,12,0.35)';
   for (let dy = -2; dy <= 2; dy++) {
-    const half = Math.round(Math.sqrt(Math.max(0, 1 - (dy / 2.5) ** 2)) * (R + 1));
+    const half = Math.round(Math.sqrt(Math.max(0, 1 - (dy / 2.5) ** 2)) * (tr.pal === 7 ? R * 0.7 : R + 1));
     ctx.fillRect(cx + 2 - half, base + dy, half * 2 + 1, 1);
   }
-  const name = tr.pal >= 4 ? `${tr.pal === 5 ? 'spruce' : 'pine'}_${size[0]}` : `tree_${size[0]}${TREE_VARIETY[tr.pal] ?? '_green'}`;
+  const small = (z: string) => (z === 'xs' || z === 't' ? z : 's');
+  const name = tr.pal === 7 ? `rock_${tr.r < 2.9 ? 'xs' : tr.r < 3.6 ? 't' : 's'}`
+    : tr.pal === 6 ? `apple_${small(size[0])}`
+    : tr.pal >= 4 ? `${tr.pal === 5 ? 'spruce' : 'pine'}_${size[0]}` : `tree_${size[0]}${TREE_VARIETY[tr.pal] ?? '_green'}`;
   const [w, h] = frameSize(name);
   drawSpr(ctx, name, cx - Math.floor(w / 2), base - h + 2, tr.id % 3 === 0);
 }

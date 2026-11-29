@@ -301,3 +301,45 @@ sprite("wall_barn", { w: 8, h: 4 }, rect(0, 0, 8, 4, "#a8322a"), vline(0, 0, 4, 
 sprite("wall_stone", { w: 8, h: 4 }, rect(0, 0, 8, 4, "#e6dcc4"), hline(0, 3, 8, "#c4b89c"), px(3, 1, "#c4b89c"), px(7, 0, "#f4ecd8"), px(1, 2, "#f4ecd8"))
 sprite("roof_tin", { w: 8, h: 4 }, rect(0, 0, 8, 4, "#8a929e"), vline(1, 0, 4, "#b4bcc8"), vline(5, 0, 4, "#b4bcc8"), vline(3, 0, 4, "#6a727e"), vline(7, 0, 4, "#6a727e"))
 sheet("buildings2", ["wall_barn", "wall_stone", "roof_tin"], { cols: 3, pad: 1 })
+
+// ------------------------------------------------------------------ links fescue, apple trees, boulders
+// Fescue: the golden wispy tall grass of a links course (Union Vale), used in place of deep rough.
+pal({ "a": "#b8a050", "A": "#9a8440", "c": "#d4c070", "C": "#7a6a34", "e": "#8aa050" })
+sprite("fescue", { w: N, h: N }, rect(0, 0, N, N, "a"), (c) => {
+  const rnd = c.rng(23)
+  for (let i = 0; i < 16; i++) { const x = Math.floor(rnd() * N), y = Math.floor(rnd() * N); wpx(c, x, y, "A"); wpx(c, x, y - 1, "c"); wpx(c, x + 1, y - 2, "c") }
+  for (let i = 0; i < 6; i++) { const x = Math.floor(rnd() * N), y = Math.floor(rnd() * N); wpx(c, x, y, "C"); wpx(c, x - 1, y - 1, "A") }
+  for (let i = 0; i < 5; i++) wpx(c, Math.floor(rnd() * N), Math.floor(rnd() * N), "e")
+})
+
+// Apple trees: a rounder, lower orchard canopy with red apples; 3 sizes.
+pal({ 1: "#14381e", 2: "#2c6a34", 3: "#3f8a44", 4: "#62ad58" })
+for (const [size, R, trunk] of [["xs", 4, 3], ["t", 5, 3], ["s", 6, 4]]) {
+  const W = R * 2 + 3, H = R * 2 + trunk + 1, cx = R + 1, cy = R + 1
+  sprite(`apple_${size}`, { w: W, h: H, outline: "B" }, (c) => {
+    c.rect(cx - 1, cy + R - 2, 2, trunk + 2, "b")
+    c.ellipse(cx, cy, R, R - 1, "2")
+    c.ellipse(cx - 1, cy - 1, R - 1, R - 2, "3")
+    c.circ(cx - 2, cy - 2, Math.max(1, R - 4), "4")
+    // apples spaced around the canopy, each a red fruit with a light glint
+    const n = R + 1
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + R, rr = (R - 1.6) * (i % 2 ? 0.55 : 0.9)
+      const X = Math.round(cx + Math.cos(a) * rr), Y = Math.round(cy - 0.5 + Math.sin(a) * rr * 0.8)
+      if (c.is(X, Y, "234")) { c.px(X, Y, "#c81e28"); if (c.is(X, Y - 1, "234")) c.px(X, Y - 1, "#3f8a44") }
+    }
+  })
+}
+
+// Boulders: granite outcroppings (Centennial); low, so only low shots hit them.
+pal({ "g": "#5a5e66", "G": "#3c4048", "h": "#7e828c", "H": "#a4a8b0" })
+for (const [size, w, h] of [["xs", 6, 4], ["t", 8, 5], ["s", 11, 7]]) {
+  sprite(`rock_${size}`, { w: w + 1, h: h + 1, outline: "G" }, (c) => {
+    c.ellipse(Math.floor(w / 2), Math.floor(h / 2) + 1, Math.floor(w / 2), Math.floor(h / 2), "g")
+    c.ellipse(Math.floor(w / 2) - 1, Math.floor(h / 2), Math.floor(w / 2) - 1, Math.floor(h / 2) - 1, "h")
+    c.px(Math.floor(w / 3), 1, "H"); c.px(Math.floor(w / 3) + 1, 1, "H"); c.px(Math.floor(w / 3) - 1, 2, "H")
+    c.hline(1, h, w - 1, "G")
+    if (w > 7) c.line(Math.floor(w / 2) + 1, 2, Math.floor(w / 2) + 3, Math.floor(h / 2) + 1, "g")
+  })
+}
+sheet("extras", ["fescue", "apple_xs", "apple_t", "apple_s", "rock_xs", "rock_t", "rock_s"], { cols: 7, pad: 1 })

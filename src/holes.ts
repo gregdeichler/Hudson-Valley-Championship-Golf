@@ -38,7 +38,9 @@ export interface HoleDef {
   /** Hand-placed specimen trees: [x, y, canopy radius]. */
   specimens?: [number, number, number][];
   /** Tree generation tuning. */
-  trees?: { rough?: number; clearance?: number; scale?: number; autumn?: number; pines?: number };
+  trees?: { rough?: number; clearance?: number; scale?: number; autumn?: number; pines?: number; apples?: number; rocks?: number };
+  /** Course look: 'fescue' paints deep rough as golden links fescue. */
+  look?: { deep?: 'fescue' };
   /** Green contour: plane tilt (rise per yard) plus humps/hollows (h in yards). */
   slope: { gx: number; gy: number; bumps: Bump[] };
   /** A river beyond the out-of-bounds line along one edge (scenery). */
