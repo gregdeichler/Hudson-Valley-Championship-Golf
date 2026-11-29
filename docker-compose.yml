@@ -1,0 +1,19 @@
+# docker compose up -d   ->   http://localhost:8080
+services:
+  hvgolf:
+    build: .
+    image: hvgolf:latest
+    container_name: hvgolf
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # Set when running behind nginx/Caddy so rate limits see real client IPs.
+      TRUST_PROXY: "1"
+      # Optional: enables DELETE /api/scores/<board>/<NAME> for removing bad entries.
+      # ADMIN_TOKEN: "change-me"
+    volumes:
+      - hvgolf-data:/data
+
+volumes:
+  hvgolf-data:
