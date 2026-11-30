@@ -1,7 +1,7 @@
 // HV Championship Golf service worker: lets the game load offline once it has been played.
 // The game page is fetched fresh when online (so updates arrive) and served from the cache when
 // offline. Leaderboard calls (api/) are never cached.
-const CACHE = 'hvgolf-v1.4';
+const CACHE = 'hvgolf-v1.6';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {
