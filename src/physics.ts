@@ -36,6 +36,7 @@ export const SURF: Record<number, { rest: number; keep: number; fric: number; ca
   [S.SAND]: { rest: 0.03, keep: 0.12, fric: 30, cap: 0.62, noise: 0.25 },
   [S.WATER]: { rest: 0, keep: 0, fric: 99, cap: 1, noise: 0 },
   [S.OB]: { rest: 0, keep: 0, fric: 99, cap: 1, noise: 0 },
+  [S.ROAD]: { rest: 0.55, keep: 0.72, fric: 3.2, cap: 1, noise: 0 },
 };
 
 export interface Ball {
@@ -152,7 +153,7 @@ export function step(b: Ball, dt: number, t: Terrain, wind: { x: number; y: numb
     b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     b.maxZ = Math.max(b.maxZ, b.z);
     const sHere = t.at(b.x, b.y);
-    if (sHere !== S.WATER && sHere !== S.OB) { b.lastDryX = b.x; b.lastDryY = b.y; }
+    if (sHere !== S.WATER && sHere !== S.OB && sHere !== S.ROAD) { b.lastDryX = b.x; b.lastDryY = b.y; }
 
     // Trees
     if (b.z > 0.3) {
@@ -203,7 +204,7 @@ export function step(b: Ball, dt: number, t: Terrain, wind: { x: number; y: numb
   const s = t.at(b.x, b.y);
   if (s === S.WATER) return 'water';
   if (s === S.OB) return 'ob';
-  b.lastDryX = b.x; b.lastDryY = b.y;
+  if (s !== S.ROAD) { b.lastDryX = b.x; b.lastDryY = b.y; }
   const P = SURF[s];
   let ax = 0, ay = 0;
   if (s === S.GREEN || s === S.FRINGE) {

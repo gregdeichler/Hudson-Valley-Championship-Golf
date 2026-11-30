@@ -1,5 +1,5 @@
 import { tileRGB, drawSpr, frameSize, spriteCanvas } from './art';
-import { HoleDef, Ell } from './holes';
+import { HoleDef, Ell, Poly, BuildingPoly } from './holes';
 import { hash2, mulberry32, valueNoise } from './rng';
 
 // Surface types
@@ -13,12 +13,13 @@ export const S = {
   SAND: 6,
   WATER: 7,
   TEE: 8,
+  ROAD: 9,
 } as const;
 export type Surf = (typeof S)[keyof typeof S];
 
 export const SURF_NAME: Record<number, string> = {
   0: 'OUT OF BOUNDS', 1: 'DEEP ROUGH', 2: 'ROUGH', 3: 'FAIRWAY', 4: 'FRINGE',
-  5: 'GREEN', 6: 'BUNKER', 7: 'WATER', 8: 'TEE',
+  5: 'GREEN', 6: 'BUNKER', 7: 'WATER', 8: 'TEE', 9: 'ROAD',
 };
 
 export interface Tree { id: number; x: number; y: number; r: number; h: number; pal: number }
@@ -46,6 +47,38 @@ export function distToPolyline(px: number, py: number, pts: [number, number][]):
 function inEll(e: Ell, x: number, y: number, wobble: number, seed: number, grow = 0): boolean {
   const dx = (x - e.x) / (e.rx + grow), dy = (y - e.y) / (e.ry + grow);
   return dx * dx + dy * dy < 1 + wobble * (valueNoise(x, y, seed, 5) - 0.5);
+}
+
+interface PolyBox { pts: Poly; minX: number; maxX: number; minY: number; maxY: number }
+
+function makePolyBox(pts: Poly): PolyBox {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [x, y] of pts) {
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  }
+  return { pts, minX, maxX, minY, maxY };
+}
+
+function inPoly(pb: PolyBox, x: number, y: number): boolean {
+  if (x < pb.minX || x > pb.maxX || y < pb.minY || y > pb.maxY) return false;
+  const pts = pb.pts;
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+function nearPoly(pb: PolyBox, x: number, y: number, pad: number): boolean {
+  if (x < pb.minX - pad || x > pb.maxX + pad || y < pb.minY - pad || y > pb.maxY + pad) return false;
+  if (inPoly(pb, x, y)) return true;
+  const pts = pb.pts;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    if (distToSeg(x, y, pts[j][0], pts[j][1], pts[i][0], pts[i][1]) <= pad) return true;
+  }
+  return false;
 }
 
 export class Terrain {
@@ -109,6 +142,13 @@ export class Terrain {
   private buildSurface(): void {
     const hole = this.hole, seed = hole.seed;
     const fringe: Ell = { ...hole.green };
+    const fwPolys = (hole.fairwayPolys ?? []).map(makePolyBox);
+    const grPoly = hole.greenPoly ? makePolyBox(hole.greenPoly) : null;
+    const bkPolys = (hole.bunkerPolys ?? []).map(makePolyBox);
+    const wtPolys = (hole.waterPolys ?? []).map(makePolyBox);
+    const teePolys = (hole.teePolys ?? []).map(makePolyBox);
+    const bldPolys = (hole.buildingPolys ?? []).map((b) => ({ pb: makePolyBox(b.poly), kind: b.kind }));
+    const hasExactTee = teePolys.length > 0;
     for (let y = 0; y < this.h; y++) {
       for (let x = 0; x < this.w; x++) {
         const edge = Math.min(x, y, this.w - 1 - x, this.h - 1 - y);
@@ -116,17 +156,29 @@ export class Terrain {
         let s: number = S.ROUGH;
         if (edge < 22 + n * 8) s = S.DEEP;
         for (const f of hole.fairway) {
+          if (f.width <= 0) continue;
           const d = distToPolyline(x, y, f.pts);
           if (d < f.width / 2 + (valueNoise(x, y, seed + 1, 7) - 0.5) * 5) s = S.FAIRWAY;
         }
-        if (inEll(fringe, x, y, 0.15, seed + 2, 3)) s = S.FRINGE;
-        if (inEll(hole.green, x, y, 0.12, seed + 3)) s = S.GREEN;
+        for (const pb of fwPolys) if (inPoly(pb, x + 0.5, y + 0.5)) { s = S.FAIRWAY; break; }
+        if (grPoly) {
+          if (nearPoly(grPoly, x + 0.5, y + 0.5, 3)) s = S.FRINGE;
+          if (inPoly(grPoly, x + 0.5, y + 0.5)) s = S.GREEN;
+        } else {
+          if (inEll(fringe, x, y, 0.15, seed + 2, 3)) s = S.FRINGE;
+          if (inEll(hole.green, x, y, 0.12, seed + 3)) s = S.GREEN;
+        }
         for (const b of hole.bunkers) if (inEll(b, x, y, 0.35, seed + 4)) s = S.SAND;
+        for (const pb of bkPolys) if (inPoly(pb, x + 0.5, y + 0.5)) { s = S.SAND; break; }
         for (const wt of hole.water) if (inEll(wt, x, y, 0.3, seed + 5)) s = S.WATER;
+        for (const pb of wtPolys) if (inPoly(pb, x + 0.5, y + 0.5)) { s = S.WATER; break; }
         for (const c of hole.creeks ?? []) {
           if (distToPolyline(x, y, c.pts) < c.width / 2 + (valueNoise(x, y, seed + 6, 4) - 0.5) * 2.5) s = S.WATER;
         }
-        if (Math.abs(x - hole.tee.x) <= 6 && Math.abs(y - hole.tee.y) <= 4) s = S.TEE;
+        if (hasExactTee) {
+          for (const pb of teePolys) if (inPoly(pb, x + 0.5, y + 0.5)) { s = S.TEE; break; }
+          if (Math.abs(x - hole.tee.x) <= 4 && Math.abs(y - hole.tee.y) <= 3) s = S.TEE;
+        } else if (Math.abs(x - hole.tee.x) <= 6 && Math.abs(y - hole.tee.y) <= 4) s = S.TEE;
         if (edge < 8) s = S.OB;
         let m: number = M.NONE;
         if (hole.river) {
@@ -137,10 +189,21 @@ export class Terrain {
           if ((s === S.ROUGH || s === S.DEEP) && distToPolyline(x, y, p.pts) < p.width / 2 + 0.2) m = M.PATH;
         }
         for (const r of hole.roads ?? []) {
-          if (distToPolyline(x, y, r.pts) < r.width / 2) { s = S.OB; m = M.ROAD; }
+          if (distToPolyline(x, y, r.pts) < r.width / 2) {
+            if (r.freeDrop) {
+              if (s !== S.GREEN && s !== S.FRINGE && s !== S.TEE && s !== S.WATER && s !== S.OB) {
+                s = S.ROAD; m = M.ROAD;
+              }
+            } else if (s === S.ROUGH || s === S.DEEP || s === S.OB) {
+              s = S.OB; m = M.ROAD;
+            }
+          }
         }
         for (const b of hole.buildings ?? []) {
           if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { s = S.OB; m = M.BUILDING; }
+        }
+        for (const bp of bldPolys) {
+          if (inPoly(bp.pb, x + 0.5, y + 0.5)) { s = S.OB; m = M.BUILDING; break; }
         }
         this.surf[y * this.w + x] = s;
         this.mask[y * this.w + x] = m;
@@ -151,8 +214,12 @@ export class Terrain {
   private buildTrees(): void {
     const hole = this.hole;
     const rng = mulberry32(hole.seed * 977);
-    const fwHalf = Math.max(...hole.fairway.map((f) => f.width / 2));
+    const fwHalf = Math.max(12, ...hole.fairway.map((f) => f.width / 2));
     const cfg = { rough: 0.04, clearance: 12, scale: 1, autumn: 0, pines: 0, apples: 0, rocks: 0, ...(hole.trees ?? {}) };
+    const fPolys = (hole.forestPolys ?? []).map(makePolyBox);
+    const bkPolys = (hole.bunkerPolys ?? []).map(makePolyBox);
+    const wtPolys = (hole.waterPolys ?? []).map(makePolyBox);
+    const grPoly = hole.greenPoly ? makePolyBox(hole.greenPoly) : null;
     // 0 summer green, 1-3 autumn (orange, red, yellow), 4 pine, 5 spruce, 6 apple, 7 boulder
     const pal = () => (rng() < cfg.rocks ? 7 : rng() < cfg.apples ? 6 : rng() < cfg.pines ? 4 + (rng() < 0.35 ? 1 : 0) : rng() < cfg.autumn ? 1 + Math.floor(rng() * 3) : 0);
     const maskAt = (x: number, y: number) => {
@@ -177,19 +244,21 @@ export class Terrain {
         let nearCreek = false;
         for (const c of hole.creeks ?? []) if (distToPolyline(x, y, c.pts) < c.width / 2 + 3) nearCreek = true;
         if (nearCreek) continue;
-        if (Math.hypot(x - hole.green.x, y - hole.green.y) < hole.green.rx + 12) continue;
+        if (grPoly ? nearPoly(grPoly, x, y, 10) : Math.hypot(x - hole.green.x, y - hole.green.y) < hole.green.rx + 12) continue;
         if (Math.hypot(x - hole.tee.x, y - hole.tee.y) < 16) continue;
         let near = false;
         for (const wt of hole.water) if (inEll(wt, x, y, 0, 0, 5)) near = true;
+        for (const pb of wtPolys) if (nearPoly(pb, x, y, 5)) near = true;
         for (const b of hole.bunkers) if (inEll(b, x, y, 0, 0, 3)) near = true;
+        for (const pb of bkPolys) if (nearPoly(pb, x, y, 3)) near = true;
         if (near) continue;
-        const inForest = hole.forests.some((f) => inEll(f, x, y, 0.3, hole.seed + 9));
+        const inForest = hole.forests.some((f) => inEll(f, x, y, 0.3, hole.seed + 9)) || fPolys.some((pb) => inPoly(pb, x, y));
         const clearance = distToPolyline(x, y, this.path);
         if (!inForest && clearance < fwHalf + cfg.clearance && s !== S.OB) continue;
         let p = cfg.rough;
         if (s === S.OB) p = 0.85;
         else if (s === S.DEEP) p = hole.look?.deep === 'fescue' ? 0.06 : 0.5;
-        if (inForest) p = 0.7;
+        if (inForest) p = 0.72;
         if (rng() > p) continue;
         const kind = pal();
         let r = (3 + rng() * 2.5) * (s === S.OB ? 1 : cfg.scale);
@@ -331,6 +400,7 @@ export function renderTerrain(t: Terrain, includeTrees = false): HTMLCanvasEleme
           break;
         }
         case S.TEE: c = tileRGB('tee', x, y); break;
+        case S.ROAD: c = tileRGB('road', x, y); break;
         default: c = tileRGB('rough', x, y);
       }
       void r; void n;
@@ -357,7 +427,7 @@ export function renderTerrain(t: Terrain, includeTrees = false): HTMLCanvasEleme
   for (let x = 10; x < t.w - 10; x += 12) { ctx.fillRect(x, 8, 1, 2); ctx.fillRect(x, t.h - 10, 1, 2); }
   for (let y = 10; y < t.h - 10; y += 12) { ctx.fillRect(8, y, 1, 2); ctx.fillRect(t.w - 9, y, 1, 2); }
 
-  // Road center lines
+  // Road center lines (only on actual road pixels)
   ctx.fillStyle = '#e8c840';
   for (const r of t.hole.roads ?? []) {
     for (let i = 1; i < r.pts.length; i++) {
@@ -365,18 +435,49 @@ export function renderTerrain(t: Terrain, includeTrees = false): HTMLCanvasEleme
       const len = Math.hypot(bx - ax, by - ay);
       for (let s = 0; s < len; s += 1) {
         if (Math.floor(s / 4) % 2) continue;
-        ctx.fillRect(Math.round(ax + ((bx - ax) * s) / len), Math.round(ay + ((by - ay) * s) / len), 1, 1);
+        const rx = Math.round(ax + ((bx - ax) * s) / len), ry = Math.round(ay + ((by - ay) * s) / len);
+        if (rx >= 0 && ry >= 0 && rx < t.w && ry < t.h && t.mask[ry * t.w + rx] === M.ROAD) ctx.fillRect(rx, ry, 1, 1);
       }
     }
   }
 
   // Buildings, then tree ground shadows (and optionally canopies if baked)
   for (const b of t.hole.buildings ?? []) drawBuilding(ctx, b);
+  for (const bp of t.hole.buildingPolys ?? []) drawBuildingPoly(ctx, bp);
   for (const tr of t.trees) {
     drawTreeShadow(ctx, tr);
     if (includeTrees) drawTreeCanopy(ctx, tr);
   }
   return cv;
+}
+
+function drawBuildingPoly(ctx: CanvasRenderingContext2D, bp: BuildingPoly): void {
+  if (bp.poly.length < 3) return;
+  const LOOKS: Record<string, { roof: string; edge: string }> = {
+    fieldhouse: { roof: 'roof_copper', edge: '#24402b' },
+    house: { roof: 'roof_shingle', edge: '#3a1f16' },
+    clubhouse: { roof: 'roof_shingle', edge: '#3a1f16' },
+    barn: { roof: 'roof_tin', edge: '#3a1410' },
+    mansion: { roof: 'roof_slate', edge: '#2e2f36' },
+    brick: { roof: 'roof_slate', edge: '#2e2f36' },
+  };
+  const look = LOOKS[bp.kind] ?? LOOKS.brick;
+  const trace = (ox: number, oy: number) => {
+    ctx.beginPath();
+    bp.poly.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x + ox, y + oy); else ctx.lineTo(x + ox, y + oy); });
+    ctx.closePath();
+  };
+  ctx.fillStyle = 'rgba(8,24,10,0.35)';
+  trace(3, 3); ctx.fill();
+  ctx.save();
+  trace(0, 0); ctx.clip();
+  const pat = ctx.createPattern(spriteCanvas(look.roof), 'repeat');
+  ctx.fillStyle = pat ?? look.edge;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
+  ctx.strokeStyle = look.edge;
+  ctx.lineWidth = 1.5;
+  trace(0, 0); ctx.stroke();
 }
 
 function drawBuilding(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number; kind: string }): void {

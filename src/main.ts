@@ -6,7 +6,7 @@ import { initOnline } from './scores';
 import { artReady } from './art';
 
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
-const ctx = canvas.getContext('2d')!;
+const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
 ctx.imageSmoothingEnabled = false;
 
 // The game starts once the pixel-art atlas has decoded (it is inlined, so this is near-instant).
@@ -66,7 +66,7 @@ void artReady.then(() => {
   requestAnimationFrame(frame);
 });
 function frame(now: number): void {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   game.update(dt);
   game.render();

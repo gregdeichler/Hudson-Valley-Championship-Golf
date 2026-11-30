@@ -309,7 +309,7 @@ export class Game {
     let c = this.cache.get(key);
     if (!c) {
       const terrain = new Terrain(this.hole);
-      c = { terrain, cv: renderTerrain(terrain, false), water: renderWaterFrames(terrain) };
+      c = { terrain, cv: renderTerrain(terrain, true), water: renderWaterFrames(terrain) };
       this.cache.set(key, c);
     }
     this.terrain = c.terrain;
@@ -536,7 +536,7 @@ export class Game {
         const L = this.simShot(b.x, b.y, ci, aim, this.lie, SPIN.NONE, false).landing;
         if (!L || L.tree) continue;
         const s = this.terrain.at(L.x, L.y);
-        if (s === S.WATER || s === S.OB) continue;
+        if (s === S.WATER || s === S.OB || s === S.ROAD) continue;
         const score = dist(L, this.pin) + (s === S.DEEP ? 25 : s === S.SAND ? 15 : 0);
         if (!best || score < best.score) best = { ci, aim, score };
       }
@@ -626,7 +626,7 @@ export class Game {
         const L = this.landing;
         if (!L || L.tree) continue;
         const s = this.terrain.at(L.x, L.y);
-        if (s === S.WATER || s === S.OB) continue;
+        if (s === S.WATER || s === S.OB || s === S.ROAD) continue;
         if (s === S.FAIRWAY || s === S.GREEN || s === S.FRINGE) return;
         if (!fallback && s !== S.DEEP && s !== S.SAND) fallback = { club: ci, aim: this.aim };
       }
@@ -1175,7 +1175,7 @@ export class Game {
       if (e === 'bounce' && this.ball.bounces === 1) {
         const s = this.terrain.at(this.ball.x, this.ball.y);
         sfx.land(s === S.SAND);
-        const col = s === S.SAND ? '#ead49a' : s === S.GREEN ? '#b8f08a' : s === S.FAIRWAY ? '#9ed86a' : '#5fa04a';
+        const col = s === S.SAND ? '#ead49a' : s === S.GREEN ? '#b8f08a' : s === S.FAIRWAY ? '#9ed86a' : s === S.ROAD ? '#c2c3c7' : '#5fa04a';
         this.burst(this.ball.x, this.ball.y, s === S.SAND ? 16 : 8, col, s === S.SAND ? 10 : 6);
       }
       if (e === 'tree') {
@@ -1209,6 +1209,7 @@ export class Game {
     this.ball.phase = 'stop';
     if (this.mini) return this.miniShotDone('stop');
     const lie = this.terrain.at(this.ball.x, this.ball.y);
+    if (lie === S.ROAD) return this.freeDrop();
     this.banter(lie);
     if (this.teePending) {
       this.teePending = false;
@@ -1253,6 +1254,53 @@ export class Game {
     this.trail = [];
     this.wait(0.7, () => {
       this.replay.finishShot(W, H, clipLabel, prio);
+      this.prepareShot();
+    });
+  }
+
+  /** Cart-path / road relief: free drop (no penalty) at nearest playable non-tree spot not nearer the hole. */
+  private freeDrop(): void {
+    const b = this.ball;
+    const shotYds = Math.round(dist(b, this.lastSwingFrom));
+    if (this.teePending) {
+      this.teePending = false;
+      if (this.teeClub === 'DR' || this.teeClub === '3W') {
+        if (shotYds > this.rs.longDrive) { this.rs.longDrive = shotYds; if (shotYds >= 250) this.toast('BOMB!', '#ffa300', 1.2, 2, 48); }
+      }
+    }
+    const D0 = dist(b, this.pin);
+    const pref: Record<number, number> = { [S.FAIRWAY]: 0, [S.FRINGE]: 1, [S.ROUGH]: 2, [S.DEEP]: 3 };
+    let spot: Pt | null = null;
+    let fallbackSpot: Pt | null = null;
+    for (let r = 2; r <= 40 && !spot; r += 2) {
+      const ring: { p: Pt; s: number }[] = [];
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2;
+        const p = { x: b.x + Math.cos(a) * r, y: b.y + Math.sin(a) * r };
+        const s = this.terrain.at(p.x, p.y);
+        if (pref[s] === undefined) continue;
+        if (dist(p, this.pin) < D0 - 1) continue;
+        if (this.terrain.treesNear(p.x, p.y).some((t) => Math.hypot(p.x - t.x, p.y - t.y) < t.r + 1.5)) continue;
+        ring.push({ p, s });
+      }
+      ring.sort((a, c) => pref[a.s] - pref[c.s]);
+      if (!fallbackSpot && ring.length) fallbackSpot = ring[0].p;
+      for (const { p, s } of ring) {
+        if (!this.isBlocked(p.x, p.y, s)) { spot = p; break; }
+      }
+    }
+    if (!spot) spot = fallbackSpot ?? { x: b.lastDryX, y: b.lastDryY };
+    this.trail = [];
+    sfx.lip();
+    this.toast('FREE DROP', '#9cf27a', 1.4, 2, 44);
+    this.toast('NO PENALTY', '#fff1e8', 1.4, 1, 62);
+    if (!this.club.putter && shotYds >= 3) this.toast(`${shotYds} YDS`, '#fff1e8', 1.2, 1, 74);
+    const holeNum = this.holeIdx + (this.course.first ?? 1);
+    const clipLabel = `${this.golfer.name} - Road Free Drop on Hole ${holeNum} at ${this.course.name}`;
+    this.wait(1.1, () => {
+      this.replay.finishShot(W, H, clipLabel, 12);
+      this.ball.x = spot!.x;
+      this.ball.y = spot!.y;
       this.prepareShot();
     });
   }
@@ -1786,7 +1834,7 @@ export class Game {
 
     // Animated 4-frame water overlay (using atlas water_0..3)
     if (this.water) {
-      const wf = this.water.frames[Math.floor(this.t * 3.5) % 4];
+      const wf = this.water.frames[((Math.floor(this.t * 3.5) % 4) + 4) % 4];
       const [wx, wy] = this.worldToScreen(this.water.x, this.water.y);
       ctx.drawImage(wf, Math.round(wx), Math.round(wy), Math.round(this.water.w * z), Math.round(this.water.h * z));
     }
@@ -1846,7 +1894,7 @@ export class Game {
       ctx.globalAlpha = 1;
     }
     if (!this.overlay) {
-      if (this.state === 'aim' || this.state === 'meter') this.replay.tickPreRoll(this.lastDt, ctx, W, H);
+      if (this.state === 'meter') this.replay.tickPreRoll(this.lastDt, ctx, W, H);
       else if (this.state === 'flight' || this.state === 'wait') this.replay.tick(this.lastDt, ctx, W, H);
     }
     this.renderOverlay();
@@ -1873,50 +1921,51 @@ export class Game {
     this.ctx.fillRect(0, 0, W, H);
   }
 
-  /** Y-sorted foreground pass: trees (with canopy translucency over golfer/ball), golfer, critters, pin, and low ball. */
+  /** Y-sorted foreground pass: pin, critters, golfer, low ball, and nearby occluding translucent canopies. */
   private renderYEntities(treesOnly: boolean): void {
+    if (treesOnly) return;
     const ctx = this.ctx;
     const z = this.cam.z;
-    const showGolfer = !treesOnly && (this.state === 'aim' || this.state === 'meter' || this.state === 'flight' || this.state === 'wait') && !this.mapView;
+    const showGolfer = (this.state === 'aim' || this.state === 'meter' || this.state === 'flight' || this.state === 'wait') && !this.mapView;
     const gp = this.state === 'flight' ? this.shotFrom : this.ball;
-    const showLowBall = !treesOnly && this.state !== 'holed' && this.ball.z < 3 && !(this.sinking && this.sinkT > 0.35);
+    const showLowBall = this.state !== 'holed' && this.ball.z < 3 && !(this.sinking && this.sinkT > 0.35);
 
     const drawables: { y: number; fn: () => void }[] = [];
-
-    // Viewport-culled trees
-    const pad = 40;
-    for (const tr of this.terrain.trees) {
-      const [sx, sy] = this.worldToScreen(tr.x, tr.y);
-      if (sx < -pad || sx > W + pad || sy < -pad || sy > H + pad + 20) continue;
-      let alpha = 1;
-      if (!treesOnly && tr.pal !== 7) {
-        const nearBall = Math.abs(this.ball.x - tr.x) < tr.r + 6 && this.ball.y < tr.y + 1 && this.ball.y > tr.y - tr.h * 1.1;
-        const nearGolfer = showGolfer && Math.abs(gp.x - tr.x) < tr.r + 7 && gp.y < tr.y + 1 && gp.y > tr.y - tr.h * 1.1;
-        if (nearBall || nearGolfer) alpha = 0.42;
-      }
-      drawables.push({ y: tr.y, fn: () => drawTreeCanopy(ctx, tr, Math.round(sx), Math.round(sy), z, alpha) });
+    drawables.push({ y: this.pin.y, fn: () => this.renderPin() });
+    for (const c of this.critters) {
+      drawables.push({ y: c.y, fn: () => this.renderOneCritter(c) });
+    }
+    if (showGolfer) {
+      drawables.push({
+        y: gp.y + 0.1,
+        fn: () => {
+          const [gx, gy] = this.worldToScreen(gp.x, gp.y);
+          const [rx, ry] = clubReach(!!this.club.putter);
+          const idleBob = this.state === 'aim' ? (Math.sin(this.t * 3.2) > 0.6 ? -1 : 0) : 0;
+          const reactBob = this.reaction?.kind === 'good' ? -Math.abs(Math.round(Math.sin(this.t * 14) * 3)) : this.reaction?.kind === 'bad' ? 1 : 0;
+          drawGolfer(ctx, this.golfer, Math.round(gx) - (rx + 1) * this.hand, Math.round(gy) - ry + idleBob + reactBob, this.currentPose(), 1, false, !!this.club.putter);
+        },
+      });
+    }
+    if (showLowBall) {
+      drawables.push({ y: this.ball.y + 0.2, fn: () => this.renderBall() });
     }
 
-    if (!treesOnly) {
-      drawables.push({ y: this.pin.y, fn: () => this.renderPin() });
-      for (const c of this.critters) {
-        drawables.push({ y: c.y, fn: () => this.renderOneCritter(c) });
-      }
-      if (showGolfer) {
-        drawables.push({
-          y: gp.y + 0.1,
-          fn: () => {
-            const [gx, gy] = this.worldToScreen(gp.x, gp.y);
-            const [rx, ry] = clubReach(!!this.club.putter);
-            const idleBob = this.state === 'aim' ? (Math.sin(this.t * 3.2) > 0.6 ? -1 : 0) : 0;
-            const reactBob = this.reaction?.kind === 'good' ? -Math.abs(Math.round(Math.sin(this.t * 14) * 3)) : this.reaction?.kind === 'bad' ? 1 : 0;
-            drawGolfer(ctx, this.golfer, Math.round(gx) - (rx + 1) * this.hand, Math.round(gy) - ry + idleBob + reactBob, this.currentPose(), 1, false, !!this.club.putter);
-          },
-        });
-      }
-      if (showLowBall) {
-        drawables.push({ y: this.ball.y + 0.2, fn: () => this.renderBall() });
-      }
+    // Only overdraw nearby trees whose canopy overlaps the golfer or low ball (static trees are baked in tcv)
+    const seen = new Set<number>();
+    const candTrees = [...this.terrain.treesNear(this.ball.x, this.ball.y)];
+    if (showGolfer) candTrees.push(...this.terrain.treesNear(gp.x, gp.y));
+    const pad = 40;
+    for (const tr of candTrees) {
+      if (seen.has(tr.id)) continue;
+      seen.add(tr.id);
+      if (tr.pal === 7) continue;
+      const nearBall = showLowBall && Math.abs(this.ball.x - tr.x) < tr.r + 7 && this.ball.y < tr.y + 1 && this.ball.y > tr.y - tr.h * 1.1;
+      const nearGolfer = showGolfer && Math.abs(gp.x - tr.x) < tr.r + 7 && gp.y < tr.y + 1 && gp.y > tr.y - tr.h * 1.1;
+      if (!nearBall && !nearGolfer) continue;
+      const [sx, sy] = this.worldToScreen(tr.x, tr.y);
+      if (sx < -pad || sx > W + pad || sy < -pad || sy > H + pad + 20) continue;
+      drawables.push({ y: tr.y, fn: () => drawTreeCanopy(ctx, tr, Math.round(sx), Math.round(sy), z, 0.42) });
     }
 
     drawables.sort((a, b) => a.y - b.y);
@@ -3263,7 +3312,7 @@ export class Game {
     drawText(ctx, 'HV CHAMPIONSHIP', W / 2, 4, '#ffec27', 2, 'center');
     const [lw] = frameSize('logo_golf');
     drawSpr(ctx, 'logo_golf', Math.round(W / 2 - lw / 2), 17);
-    drawText(ctx, 'HUDSON VALLEY TOUR - V1.5', W / 2, 46, '#29adff', 1, 'center');
+    drawText(ctx, 'HUDSON VALLEY TOUR - V1.6', W / 2, 46, '#29adff', 1, 'center');
 
     const g = this.golfer;
     this.panel(84, 54, 152, 66);
