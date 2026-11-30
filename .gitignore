@@ -8,3 +8,5 @@ server/data
 .DS_Store
 Play Prototype.html
 public_thumb.png
+scripts/data/*_osm.json
+!scripts/data/vassar_osm.json
