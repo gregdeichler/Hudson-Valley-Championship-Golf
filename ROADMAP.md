@@ -6,16 +6,25 @@ Version **1.6.0** introduced the first OpenStreetMap + DEM surveyed course (**Va
 
 ## 1. Surveyed Hudson Valley Course Rollout (OSM + DEM Pipeline)
 
-- **Multi-Course Importer:** Generalize `scripts/import_osm_vassar.py` into a reusable CLI pipeline driven by per-course configs (`scripts/courses/*.json`) with automatic polygon simplification, creek/pond matching, bunker isolation, and DEM sampling.
-- **Wave 1 — Dutchess County (Surveyed Front & Back 9s):**
+- [x] **Multi-Course Importer:** Generalized `scripts/import_osm_vassar.py` into `scripts/import_osm_course.py` driven by per-course configs (`scripts/courses/*.json`) with automatic polygon simplification, creek/pond matching, bunker isolation, multipolygon ring stitching, and offline/online DEM sampling.
+- [x] **Wave 1 — Dutchess County (144 surveyed holes):**
+  - Vassar Golf Course (`vassar`)
   - Casperkill Golf Club (`casperkill`, `casperkill-back`)
   - McCann Memorial Golf Course (`mccann`, `mccann-back`)
   - James Baird State Park (`baird`, `baird-back`)
   - Beekman Golf Course (`beekman`, `beekman-valley`, `beekman-highland`)
   - Dinsmore Golf Course (`dinsmore`, `dinsmore-back`)
-  - The Links at Union Vale (`unionvale`) & Red Hook Golf Club (`redhook`)
-- **Wave 2 — Ulster, Orange & Putnam Counties:**
-  - Apple Greens (`applegreens`), Wiltwyck Golf Club (`wiltwyck`), Centennial Golf Club (`centennial`), Trump National Hudson Valley (`trumphv`), Stony Ford (`stonyford`), and The Powelton Club (`powelton`).
+  - The Links at Union Vale (`unionvale`, `unionvale-back`) & Red Hook Golf Club (`redhook`, `redhook-back`)
+- [x] **Wave 2 — Ulster, Orange & Putnam Counties (99 surveyed holes + Powelton procedural):**
+  - Apple Greens (`applegreens`, `applegreens-back`)
+  - Wiltwyck Golf Club (`wiltwyck`, `wiltwyck-back`)
+  - Centennial Golf Club (`centennial`, `centennial-meadows`, `centennial-lakes`)
+  - Trump National Hudson Valley (`trumphv`, `trumphv-back`)
+  - Stony Ford (`stonyford`, `stonyford-back`)
+  - The Powelton Club (`powelton`, procedural — unmapped in OSM)
+- [x] **Heritage & Road Trip Courses (36 surveyed holes):**
+  - Dutchess Golf Club — Heritage (`dutchess`, `dutchess-back`)
+  - Cronin's Golf Resort — Upper Hudson Road Trip (`cronins`, `cronins-back`)
 - **Interactive Yardage Book & Map View Overlays:** Toggleable flyover distances to bunkers, water carries, dogleg corners, and green front/middle/back depths.
 
 ## 2. Full-Hole 3D Elevation & Course Conditions
