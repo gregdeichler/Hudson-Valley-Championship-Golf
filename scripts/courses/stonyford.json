@@ -1,0 +1,156 @@
+{
+  "venue": "stonyford",
+  "title": "Stony Ford Golf Course, Montgomery, NY",
+  "osm_file": "scripts/data/stonyford_osm.json",
+  "dem_file": "scripts/data/stonyford_dem.json",
+  "output": "src/osm/stonyford_osm.ts",
+  "lat0": 41.47349,
+  "lon0": -74.27365,
+  "free_drop_roads": true,
+  "trees": {
+    "rough": 0.15,
+    "clearance": 6,
+    "scale": 1.25,
+    "autumn": 0.5
+  },
+  "loops": [
+    {
+      "export": "STONYFORD_FRONT_OSM",
+      "seed_base": 1501,
+      "holes": [
+        {
+          "ref": "1",
+          "name": "ROUTE 416",
+          "par": 5,
+          "yards": 489,
+          "hcp": 3
+        },
+        {
+          "ref": "2",
+          "name": "DOGLEG ONE",
+          "par": 4,
+          "yards": 357,
+          "hcp": 5
+        },
+        {
+          "ref": "3",
+          "name": "THE HARD ONE",
+          "par": 4,
+          "yards": 421,
+          "hcp": 1
+        },
+        {
+          "ref": "4",
+          "name": "BIG THREE",
+          "par": 3,
+          "yards": 230,
+          "hcp": 17
+        },
+        {
+          "ref": "5",
+          "name": "DOGLEG TWO",
+          "par": 4,
+          "yards": 362,
+          "hcp": 11
+        },
+        {
+          "ref": "6",
+          "name": "WALLKILL",
+          "par": 4,
+          "yards": 425,
+          "hcp": 9
+        },
+        {
+          "ref": "7",
+          "name": "OVER THE POND",
+          "par": 3,
+          "yards": 208,
+          "hcp": 13
+        },
+        {
+          "ref": "8",
+          "name": "NEIGHBORS",
+          "par": 4,
+          "yards": 363,
+          "hcp": 15
+        },
+        {
+          "ref": "9",
+          "name": "COUNTY LINE",
+          "par": 5,
+          "yards": 475,
+          "hcp": 7
+        }
+      ]
+    },
+    {
+      "export": "STONYFORD_BACK_OSM",
+      "seed_base": 1551,
+      "holes": [
+        {
+          "ref": "10",
+          "name": "THE TURN",
+          "par": 4,
+          "yards": 347,
+          "hcp": 2
+        },
+        {
+          "ref": "11",
+          "name": "LONG FIVE",
+          "par": 5,
+          "yards": 498,
+          "hcp": 4
+        },
+        {
+          "ref": "12",
+          "name": "SHORT THREE",
+          "par": 3,
+          "yards": 153,
+          "hcp": 6
+        },
+        {
+          "ref": "13",
+          "name": "CREEK BEND",
+          "par": 4,
+          "yards": 370,
+          "hcp": 8
+        },
+        {
+          "ref": "14",
+          "name": "ORANGE",
+          "par": 4,
+          "yards": 383,
+          "hcp": 10
+        },
+        {
+          "ref": "15",
+          "name": "HIGH FIVE",
+          "par": 5,
+          "yards": 487,
+          "hcp": 12
+        },
+        {
+          "ref": "16",
+          "name": "TIMBER",
+          "par": 4,
+          "yards": 464,
+          "hcp": 14
+        },
+        {
+          "ref": "17",
+          "name": "POND THREE",
+          "par": 3,
+          "yards": 172,
+          "hcp": 16
+        },
+        {
+          "ref": "18",
+          "name": "HOMEWARD",
+          "par": 4,
+          "yards": 307,
+          "hcp": 18
+        }
+      ]
+    }
+  ]
+}
