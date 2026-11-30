@@ -100,10 +100,20 @@ const COURSE_MOOD: Record<string, string> = {
   'dinsmore-back': 'rgba(180,210,245,0.05)',
   powelton: 'rgba(200,180,255,0.05)',
   applegreens: 'rgba(255,155,75,0.055)',
+  'applegreens-back': 'rgba(255,165,85,0.05)',
   wiltwyck: 'rgba(120,195,150,0.04)',
+  'wiltwyck-back': 'rgba(130,190,160,0.045)',
   centennial: 'rgba(255,180,120,0.05)',
+  'centennial-meadows': 'rgba(245,195,125,0.045)',
+  'centennial-lakes': 'rgba(130,195,245,0.045)',
   trumphv: 'rgba(255,210,130,0.05)',
+  'trumphv-back': 'rgba(255,195,115,0.05)',
   stonyford: 'rgba(160,215,155,0.035)',
+  'stonyford-back': 'rgba(155,205,150,0.04)',
+  dutchess: 'rgba(245,185,110,0.05)',
+  'dutchess-back': 'rgba(235,175,105,0.05)',
+  cronins: 'rgba(120,190,220,0.045)',
+  'cronins-back': 'rgba(135,195,215,0.045)',
 };
 const SCORES_BTN = {
   prev: { x: 10, y: 25, w: 150, h: 13 },
@@ -3313,7 +3323,7 @@ export class Game {
     drawText(ctx, 'HV CHAMPIONSHIP', W / 2, 4, '#ffec27', 2, 'center');
     const [lw] = frameSize('logo_golf');
     drawSpr(ctx, 'logo_golf', Math.round(W / 2 - lw / 2), 17);
-    drawText(ctx, 'HUDSON VALLEY TOUR - V1.7', W / 2, 46, '#29adff', 1, 'center');
+    drawText(ctx, 'HUDSON VALLEY TOUR - V1.8', W / 2, 46, '#29adff', 1, 'center');
 
     const g = this.golfer;
     this.panel(84, 54, 152, 66);
