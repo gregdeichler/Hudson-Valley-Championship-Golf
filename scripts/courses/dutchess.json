@@ -1,0 +1,157 @@
+{
+  "venue": "dutchess",
+  "title": "Dutchess Golf Club (Heritage), Poughkeepsie, NY",
+  "osm_file": "scripts/data/dutchess_osm.json",
+  "dem_file": "scripts/data/dutchess_dem.json",
+  "output": "src/osm/dutchess_osm.ts",
+  "lat0": 41.66669,
+  "lon0": -73.92246,
+  "boundary_way_id": 31191487,
+  "free_drop_roads": true,
+  "trees": {
+    "rough": 0.12,
+    "clearance": 9,
+    "scale": 1.3,
+    "autumn": 0.55
+  },
+  "loops": [
+    {
+      "export": "DUTCHESS_FRONT_OSM",
+      "seed_base": 1701,
+      "holes": [
+        {
+          "ref": "1",
+          "name": "POUGHKEEPSIE",
+          "par": 4,
+          "yards": 303,
+          "hcp": 1
+        },
+        {
+          "ref": "2",
+          "name": "SHORT FOUR",
+          "par": 4,
+          "yards": 215,
+          "hcp": 3
+        },
+        {
+          "ref": "3",
+          "name": "SOUTH RD",
+          "par": 4,
+          "yards": 374,
+          "hcp": 5
+        },
+        {
+          "ref": "4",
+          "name": "THE RIDGE",
+          "par": 4,
+          "yards": 342,
+          "hcp": 7
+        },
+        {
+          "ref": "5",
+          "name": "HERITAGE",
+          "par": 5,
+          "yards": 464,
+          "hcp": 9
+        },
+        {
+          "ref": "6",
+          "name": "LITTLE THREE",
+          "par": 3,
+          "yards": 164,
+          "hcp": 11
+        },
+        {
+          "ref": "7",
+          "name": "LONG FOUR",
+          "par": 4,
+          "yards": 410,
+          "hcp": 13
+        },
+        {
+          "ref": "8",
+          "name": "POND THREE",
+          "par": 3,
+          "yards": 76,
+          "hcp": 15
+        },
+        {
+          "ref": "9",
+          "name": "TURN",
+          "par": 4,
+          "yards": 254,
+          "hcp": 17
+        }
+      ]
+    },
+    {
+      "export": "DUTCHESS_BACK_OSM",
+      "seed_base": 1751,
+      "holes": [
+        {
+          "ref": "10",
+          "name": "BACK OUT",
+          "par": 4,
+          "yards": 291,
+          "hcp": 2
+        },
+        {
+          "ref": "11",
+          "name": "CREEK",
+          "par": 4,
+          "yards": 360,
+          "hcp": 4
+        },
+        {
+          "ref": "12",
+          "name": "LONG FIVE",
+          "par": 5,
+          "yards": 457,
+          "hcp": 6
+        },
+        {
+          "ref": "13",
+          "name": "WEE THREE",
+          "par": 3,
+          "yards": 84,
+          "hcp": 8
+        },
+        {
+          "ref": "14",
+          "name": "OLD OAKS",
+          "par": 4,
+          "yards": 346,
+          "hcp": 10
+        },
+        {
+          "ref": "15",
+          "name": "PARKLAND",
+          "par": 3,
+          "yards": 131,
+          "hcp": 12
+        },
+        {
+          "ref": "16",
+          "name": "CLASSIC",
+          "par": 4,
+          "yards": 355,
+          "hcp": 14
+        },
+        {
+          "ref": "17",
+          "name": "FINISHING",
+          "par": 4,
+          "yards": 387,
+          "hcp": 16
+        },
+        {
+          "ref": "18",
+          "name": "CLUBHOUSE",
+          "par": 4,
+          "yards": 284,
+          "hcp": 18
+        }
+      ]
+    }
+  ]
+}

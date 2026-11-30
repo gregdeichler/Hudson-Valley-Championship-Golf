@@ -1,0 +1,156 @@
+{
+  "venue": "trumphv",
+  "title": "Trump National Hudson Valley, Hopewell Junction, NY",
+  "osm_file": "scripts/data/trumphv_osm.json",
+  "dem_file": "scripts/data/trumphv_dem.json",
+  "output": "src/osm/trumphv_osm.ts",
+  "lat0": 41.57503,
+  "lon0": -73.76479,
+  "free_drop_roads": true,
+  "trees": {
+    "rough": 0.08,
+    "clearance": 10,
+    "scale": 1.3,
+    "autumn": 0.45
+  },
+  "loops": [
+    {
+      "export": "TRUMPHV_FRONT_OSM",
+      "seed_base": 1401,
+      "holes": [
+        {
+          "ref": "1",
+          "name": "STORMVILLE RD",
+          "par": 4,
+          "yards": 406,
+          "hcp": 5
+        },
+        {
+          "ref": "2",
+          "name": "BISON FARM",
+          "par": 5,
+          "yards": 562,
+          "hcp": 1
+        },
+        {
+          "ref": "3",
+          "name": "FIRST LAKE",
+          "par": 3,
+          "yards": 156,
+          "hcp": 17
+        },
+        {
+          "ref": "4",
+          "name": "THE VALLEY",
+          "par": 5,
+          "yards": 514,
+          "hcp": 9
+        },
+        {
+          "ref": "5",
+          "name": "MEADOW",
+          "par": 4,
+          "yards": 365,
+          "hcp": 7
+        },
+        {
+          "ref": "6",
+          "name": "SECOND LAKE",
+          "par": 4,
+          "yards": 376,
+          "hcp": 3
+        },
+        {
+          "ref": "7",
+          "name": "FOOTHILLS",
+          "par": 3,
+          "yards": 171,
+          "hcp": 13
+        },
+        {
+          "ref": "8",
+          "name": "THE STREAM",
+          "par": 4,
+          "yards": 318,
+          "hcp": 15
+        },
+        {
+          "ref": "9",
+          "name": "THIRD LAKE",
+          "par": 4,
+          "yards": 364,
+          "hcp": 11
+        }
+      ]
+    },
+    {
+      "export": "TRUMPHV_BACK_OSM",
+      "seed_base": 1451,
+      "holes": [
+        {
+          "ref": "10",
+          "name": "THE TURN",
+          "par": 4,
+          "yards": 407,
+          "hcp": 2
+        },
+        {
+          "ref": "11",
+          "name": "SHORT FOUR",
+          "par": 4,
+          "yards": 327,
+          "hcp": 4
+        },
+        {
+          "ref": "12",
+          "name": "QUARRY THREE",
+          "par": 3,
+          "yards": 232,
+          "hcp": 6
+        },
+        {
+          "ref": "13",
+          "name": "LONG HAUL",
+          "par": 4,
+          "yards": 465,
+          "hcp": 8
+        },
+        {
+          "ref": "14",
+          "name": "RIDGE FIVE",
+          "par": 5,
+          "yards": 549,
+          "hcp": 10
+        },
+        {
+          "ref": "15",
+          "name": "GRAND FIVE",
+          "par": 5,
+          "yards": 597,
+          "hcp": 12
+        },
+        {
+          "ref": "16",
+          "name": "DOGLEG",
+          "par": 4,
+          "yards": 404,
+          "hcp": 14
+        },
+        {
+          "ref": "17",
+          "name": "VALLEY THREE",
+          "par": 3,
+          "yards": 228,
+          "hcp": 16
+        },
+        {
+          "ref": "18",
+          "name": "ESTATE",
+          "par": 4,
+          "yards": 434,
+          "hcp": 18
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "venue": "wiltwyck",
+  "title": "Wiltwyck Golf Club, Kingston, NY",
+  "osm_file": "scripts/data/wiltwyck_osm.json",
+  "dem_file": "scripts/data/wiltwyck_dem.json",
+  "output": "src/osm/wiltwyck_osm.ts",
+  "lat0": 41.9151,
+  "lon0": -74.03969,
+  "free_drop_roads": true,
+  "trees": {
+    "rough": 0.12,
+    "clearance": 8,
+    "scale": 1.3,
+    "autumn": 0.5,
+    "pines": 0.15
+  },
+  "loops": [
+    {
+      "export": "WILTWYCK_FRONT_OSM",
+      "seed_base": 1201,
+      "holes": [
+        {
+          "ref": "1",
+          "name": "STEWARD LANE",
+          "par": 4,
+          "yards": 415,
+          "hcp": 5
+        },
+        {
+          "ref": "2",
+          "name": "THE REACH",
+          "par": 5,
+          "yards": 502,
+          "hcp": 17
+        },
+        {
+          "ref": "3",
+          "name": "ESOPUS",
+          "par": 4,
+          "yards": 394,
+          "hcp": 9
+        },
+        {
+          "ref": "4",
+          "name": "RTJ",
+          "par": 4,
+          "yards": 395,
+          "hcp": 1
+        },
+        {
+          "ref": "5",
+          "name": "LONG THREE",
+          "par": 3,
+          "yards": 210,
+          "hcp": 11
+        },
+        {
+          "ref": "6",
+          "name": "CATSKILL",
+          "par": 4,
+          "yards": 362,
+          "hcp": 13
+        },
+        {
+          "ref": "7",
+          "name": "THE MARATHON",
+          "par": 5,
+          "yards": 572,
+          "hcp": 7
+        },
+        {
+          "ref": "8",
+          "name": "SHORT HOLE",
+          "par": 3,
+          "yards": 181,
+          "hcp": 15
+        },
+        {
+          "ref": "9",
+          "name": "HOMEWARD",
+          "par": 4,
+          "yards": 440,
+          "hcp": 3
+        }
+      ]
+    },
+    {
+      "export": "WILTWYCK_BACK_OSM",
+      "seed_base": 1251,
+      "holes": [
+        {
+          "ref": "10",
+          "name": "KINGSTON",
+          "par": 4,
+          "yards": 423,
+          "hcp": 2
+        },
+        {
+          "ref": "11",
+          "name": "SHAWANGUNK",
+          "par": 3,
+          "yards": 163,
+          "hcp": 4
+        },
+        {
+          "ref": "12",
+          "name": "RONDOUT",
+          "par": 5,
+          "yards": 518,
+          "hcp": 6
+        },
+        {
+          "ref": "13",
+          "name": "RTJ RIDGE",
+          "par": 4,
+          "yards": 354,
+          "hcp": 8
+        },
+        {
+          "ref": "14",
+          "name": "SAND TRAP",
+          "par": 4,
+          "yards": 403,
+          "hcp": 10
+        },
+        {
+          "ref": "15",
+          "name": "ASHOKAN",
+          "par": 4,
+          "yards": 427,
+          "hcp": 12
+        },
+        {
+          "ref": "16",
+          "name": "HURLEY",
+          "par": 3,
+          "yards": 184,
+          "hcp": 14
+        },
+        {
+          "ref": "17",
+          "name": "SLOPE",
+          "par": 5,
+          "yards": 537,
+          "hcp": 16
+        },
+        {
+          "ref": "18",
+          "name": "CLUBHOUSE",
+          "par": 4,
+          "yards": 413,
+          "hcp": 18
+        }
+      ]
+    }
+  ]
+}

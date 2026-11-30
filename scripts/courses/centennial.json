@@ -1,0 +1,229 @@
+{
+  "venue": "centennial",
+  "title": "Centennial Golf Club, Carmel, NY",
+  "osm_file": "scripts/data/centennial_osm.json",
+  "dem_file": "scripts/data/centennial_dem.json",
+  "output": "src/osm/centennial_osm.ts",
+  "lat0": 41.42428,
+  "lon0": -73.65611,
+  "free_drop_roads": true,
+  "exclude_water_ids": [
+    72920716
+  ],
+  "trees": {
+    "rough": 0.13,
+    "clearance": 7,
+    "scale": 1.3,
+    "autumn": 0.5,
+    "rocks": 0.18
+  },
+  "loops": [
+    {
+      "export": "CENTENNIAL_FAIRWAYS_OSM",
+      "seed_base": 1301,
+      "holes": [
+        {
+          "way_id": 1283741629,
+          "name": "SIMPSON ROAD",
+          "par": 4,
+          "yards": 366,
+          "hcp": 9
+        },
+        {
+          "way_id": 1283741630,
+          "name": "OUTCROP",
+          "par": 5,
+          "yards": 512,
+          "hcp": 3
+        },
+        {
+          "way_id": 1283741631,
+          "name": "NELSON",
+          "par": 4,
+          "yards": 414,
+          "hcp": 1
+        },
+        {
+          "way_id": 1283741632,
+          "name": "GRANITE",
+          "par": 4,
+          "yards": 325,
+          "hcp": 15
+        },
+        {
+          "way_id": 1283741633,
+          "name": "THE LEDGE",
+          "par": 3,
+          "yards": 194,
+          "hcp": 11
+        },
+        {
+          "way_id": 1283741634,
+          "name": "PUTNAM",
+          "par": 4,
+          "yards": 387,
+          "hcp": 7
+        },
+        {
+          "way_id": 1283741635,
+          "name": "STONE WALL",
+          "par": 3,
+          "yards": 169,
+          "hcp": 17
+        },
+        {
+          "way_id": 1283741636,
+          "name": "THE HILLS",
+          "par": 5,
+          "yards": 458,
+          "hcp": 13
+        },
+        {
+          "way_id": 1283741637,
+          "name": "LAST POND",
+          "par": 4,
+          "yards": 407,
+          "hcp": 5
+        }
+      ]
+    },
+    {
+      "export": "CENTENNIAL_MEADOWS_OSM",
+      "seed_base": 1331,
+      "holes": [
+        {
+          "way_id": 1256624637,
+          "name": "MEADOWS ONE",
+          "par": 5,
+          "yards": 566,
+          "hcp": 1
+        },
+        {
+          "way_id": 1256635022,
+          "name": "VALLEY BEND",
+          "par": 4,
+          "yards": 311,
+          "hcp": 3
+        },
+        {
+          "way_id": 1256635032,
+          "name": "QUARRY",
+          "par": 3,
+          "yards": 216,
+          "hcp": 5
+        },
+        {
+          "way_id": 1256657348,
+          "name": "CROTON",
+          "par": 4,
+          "yards": 433,
+          "hcp": 7
+        },
+        {
+          "way_id": 1256657356,
+          "name": "BOULDER",
+          "par": 3,
+          "yards": 165,
+          "hcp": 9
+        },
+        {
+          "way_id": 1256657362,
+          "name": "RIDGELINE",
+          "par": 4,
+          "yards": 434,
+          "hcp": 11
+        },
+        {
+          "way_id": 1256657364,
+          "name": "BREEZE",
+          "par": 4,
+          "yards": 409,
+          "hcp": 13
+        },
+        {
+          "way_id": 1256731859,
+          "name": "HIGHLAND",
+          "par": 4,
+          "yards": 344,
+          "hcp": 15
+        },
+        {
+          "way_id": 1256758114,
+          "name": "FINALE",
+          "par": 5,
+          "yards": 452,
+          "hcp": 17
+        }
+      ]
+    },
+    {
+      "export": "CENTENNIAL_LAKES_OSM",
+      "seed_base": 1361,
+      "holes": [
+        {
+          "way_id": 1256762531,
+          "name": "RESERVOIR",
+          "par": 5,
+          "yards": 527,
+          "hcp": 2
+        },
+        {
+          "way_id": 1256762542,
+          "name": "SHORELINE",
+          "par": 4,
+          "yards": 296,
+          "hcp": 4
+        },
+        {
+          "way_id": 1257306357,
+          "name": "WATER CARRY",
+          "par": 3,
+          "yards": 172,
+          "hcp": 6
+        },
+        {
+          "way_id": 1257310512,
+          "name": "CREEK BED",
+          "par": 4,
+          "yards": 399,
+          "hcp": 8
+        },
+        {
+          "way_id": 1257316912,
+          "name": "ISLAND",
+          "par": 3,
+          "yards": 206,
+          "hcp": 10
+        },
+        {
+          "way_id": 1257316929,
+          "name": "BRIDGE",
+          "par": 4,
+          "yards": 372,
+          "hcp": 12
+        },
+        {
+          "way_id": 1257321351,
+          "name": "LONG WATER",
+          "par": 5,
+          "yards": 510,
+          "hcp": 14
+        },
+        {
+          "way_id": 1257323411,
+          "name": "COVE",
+          "par": 4,
+          "yards": 328,
+          "hcp": 16
+        },
+        {
+          "way_id": 1257328340,
+          "name": "LAKEHOUSE",
+          "par": 4,
+          "yards": 326,
+          "hcp": 18
+        }
+      ]
+    }
+  ]
+}

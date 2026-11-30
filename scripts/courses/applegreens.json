@@ -1,0 +1,157 @@
+{
+  "venue": "applegreens",
+  "title": "Apple Greens Golf Course, Highland, NY",
+  "osm_file": "scripts/data/applegreens_osm.json",
+  "dem_file": "scripts/data/applegreens_dem.json",
+  "output": "src/osm/applegreens_osm.ts",
+  "lat0": 41.72037,
+  "lon0": -74.05183,
+  "free_drop_roads": true,
+  "trees": {
+    "rough": 0.16,
+    "clearance": 8,
+    "scale": 1.0,
+    "autumn": 0.35,
+    "apples": 0.6
+  },
+  "loops": [
+    {
+      "export": "APPLEGREENS_ONE_OSM",
+      "seed_base": 1101,
+      "holes": [
+        {
+          "way_id": 1228853103,
+          "name": "SOUTH STREET",
+          "par": 4,
+          "yards": 401,
+          "hcp": 11
+        },
+        {
+          "way_id": 1228853104,
+          "name": "MACINTOSH",
+          "par": 4,
+          "yards": 360,
+          "hcp": 9
+        },
+        {
+          "way_id": 1228853105,
+          "name": "CORTLAND",
+          "par": 3,
+          "yards": 185,
+          "hcp": 15
+        },
+        {
+          "way_id": 1228853106,
+          "name": "THE LONG ROW",
+          "par": 5,
+          "yards": 610,
+          "hcp": 1
+        },
+        {
+          "way_id": 1228853107,
+          "name": "EMPIRE",
+          "par": 3,
+          "yards": 156,
+          "hcp": 17
+        },
+        {
+          "way_id": 1228853108,
+          "name": "HONEYCRISP",
+          "par": 5,
+          "yards": 538,
+          "hcp": 5
+        },
+        {
+          "way_id": 1228853109,
+          "name": "CIDER MILL",
+          "par": 4,
+          "yards": 350,
+          "hcp": 13
+        },
+        {
+          "way_id": 1228853110,
+          "name": "THE PICKERS",
+          "par": 4,
+          "yards": 364,
+          "hcp": 7
+        },
+        {
+          "way_id": 1228853111,
+          "name": "FARM STAND",
+          "par": 4,
+          "yards": 445,
+          "hcp": 3
+        }
+      ]
+    },
+    {
+      "export": "APPLEGREENS_TWO_OSM",
+      "seed_base": 1151,
+      "holes": [
+        {
+          "way_id": 1228853112,
+          "name": "ORCHARD GATE",
+          "par": 4,
+          "yards": 307,
+          "hcp": 2
+        },
+        {
+          "way_id": 1228853113,
+          "name": "GALA",
+          "par": 3,
+          "yards": 192,
+          "hcp": 4
+        },
+        {
+          "way_id": 1228853114,
+          "name": "BALDWIN",
+          "par": 4,
+          "yards": 336,
+          "hcp": 6
+        },
+        {
+          "way_id": 1228853115,
+          "name": "NORTHERN SPY",
+          "par": 4,
+          "yards": 361,
+          "hcp": 8
+        },
+        {
+          "way_id": 1228853116,
+          "name": "FUJI",
+          "par": 4,
+          "yards": 364,
+          "hcp": 10
+        },
+        {
+          "way_id": 1228853117,
+          "name": "JONAGOLD",
+          "par": 4,
+          "yards": 452,
+          "hcp": 12
+        },
+        {
+          "way_id": 1228853118,
+          "name": "HARVEST RIDGE",
+          "par": 5,
+          "yards": 495,
+          "hcp": 14
+        },
+        {
+          "way_id": 1228853119,
+          "name": "RUSSET",
+          "par": 3,
+          "yards": 207,
+          "hcp": 16
+        },
+        {
+          "way_id": 1228853120,
+          "name": "BARN DOOR",
+          "par": 4,
+          "yards": 270,
+          "hcp": 18
+        }
+      ]
+    }
+  ]
+}

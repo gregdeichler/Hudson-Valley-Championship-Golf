@@ -1,0 +1,160 @@
+{
+  "venue": "cronins",
+  "title": "Cronin's Golf Resort, Warrensburg, NY",
+  "osm_file": "scripts/data/cronins_osm.json",
+  "dem_file": "scripts/data/cronins_dem.json",
+  "output": "src/osm/cronins_osm.ts",
+  "lat0": 43.50899,
+  "lon0": -73.80909,
+  "free_drop_roads": true,
+  "exclude_water_ids": [
+    1872444
+  ],
+  "trees": {
+    "rough": 0.14,
+    "clearance": 8,
+    "scale": 1.25,
+    "autumn": 0.35,
+    "pines": 0.45
+  },
+  "loops": [
+    {
+      "export": "CRONINS_FRONT_OSM",
+      "seed_base": 1801,
+      "holes": [
+        {
+          "ref": "1",
+          "name": "WARRENSBURG",
+          "par": 4,
+          "yards": 293,
+          "hcp": 1
+        },
+        {
+          "ref": "2",
+          "name": "ADIRONDACK",
+          "par": 4,
+          "yards": 361,
+          "hcp": 3
+        },
+        {
+          "ref": "3",
+          "name": "UPPER HUDSON",
+          "par": 5,
+          "yards": 445,
+          "hcp": 5
+        },
+        {
+          "ref": "4",
+          "name": "RIVER THREE",
+          "par": 3,
+          "yards": 215,
+          "hcp": 7
+        },
+        {
+          "ref": "5",
+          "name": "PINE VALLEY",
+          "par": 4,
+          "yards": 434,
+          "hcp": 9
+        },
+        {
+          "ref": "6",
+          "name": "MEADOW THREE",
+          "par": 3,
+          "yards": 148,
+          "hcp": 11
+        },
+        {
+          "ref": "7",
+          "name": "DOGLEG",
+          "par": 4,
+          "yards": 327,
+          "hcp": 13
+        },
+        {
+          "ref": "8",
+          "name": "RESORT",
+          "par": 4,
+          "yards": 340,
+          "hcp": 15
+        },
+        {
+          "ref": "9",
+          "name": "LONG NINE",
+          "par": 5,
+          "yards": 508,
+          "hcp": 17
+        }
+      ]
+    },
+    {
+      "export": "CRONINS_BACK_OSM",
+      "seed_base": 1851,
+      "holes": [
+        {
+          "ref": "10",
+          "name": "BACK TEN",
+          "par": 4,
+          "yards": 302,
+          "hcp": 2
+        },
+        {
+          "ref": "11",
+          "name": "GOLF ROAD",
+          "par": 4,
+          "yards": 274,
+          "hcp": 4
+        },
+        {
+          "ref": "12",
+          "name": "BIRCH THREE",
+          "par": 3,
+          "yards": 192,
+          "hcp": 6
+        },
+        {
+          "ref": "13",
+          "name": "RIVERBEND",
+          "par": 5,
+          "yards": 505,
+          "hcp": 8
+        },
+        {
+          "ref": "14",
+          "name": "LODGE",
+          "par": 4,
+          "yards": 331,
+          "hcp": 10
+        },
+        {
+          "ref": "15",
+          "name": "SHORT THREE",
+          "par": 3,
+          "yards": 128,
+          "hcp": 12
+        },
+        {
+          "ref": "16",
+          "name": "FAIRWAY",
+          "par": 4,
+          "yards": 276,
+          "hcp": 14
+        },
+        {
+          "ref": "17",
+          "name": "CABINS",
+          "par": 4,
+          "yards": 275,
+          "hcp": 16
+        },
+        {
+          "ref": "18",
+          "name": "HOME THREE",
+          "par": 3,
+          "yards": 151,
+          "hcp": 18
+        }
+      ]
+    }
+  ]
+}
