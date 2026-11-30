@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Leaderboard server smoke test
+        run: |
+          DATA_DIR=$RUNNER_TEMP/data PORT=8099 node --disable-warning=ExperimentalWarning server/server.mjs &
+          sleep 2
+          curl -fsS localhost:8099/api/health
+          curl -fsS -X POST localhost:8099/api/scores/vassar -H 'content-type: application/json' \
+            -d '{"player":"ci-test-player-0001","name":"CI","golfer":"MIKE","score":34,"toPar":0}'
+          curl -fsS localhost:8099/api/scores/vassar | grep -q '"name":"CI"'
+          curl -fsS -o /dev/null localhost:8099/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game
+          path: dist
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t hvgolf .

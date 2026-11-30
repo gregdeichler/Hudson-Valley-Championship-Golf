@@ -1,0 +1,28 @@
+{
+  "name": "hv-championship-golf",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "start": "node --disable-warning=ExperimentalWarning server/server.mjs",
+    "serve": "npm run build && npm start"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "description": "16-bit arcade golf on Hudson Valley courses, for browsers and phones.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gregdeichler/Hudson-Valley-Championship-Golf.git"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

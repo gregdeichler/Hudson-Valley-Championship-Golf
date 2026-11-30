@@ -1,0 +1,9 @@
+node_modules
+dist
+server/data
+.git
+.github
+*.db
+Play Prototype.html
+art/sample
+public_thumb.png

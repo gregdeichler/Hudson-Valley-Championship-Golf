@@ -1,0 +1,436 @@
+import { tileRGB, drawSpr, frameSize, spriteCanvas } from './art';
+import { HoleDef, Ell } from './holes';
+import { hash2, mulberry32, valueNoise } from './rng';
+
+// Surface types
+export const S = {
+  OB: 0,
+  DEEP: 1,
+  ROUGH: 2,
+  FAIRWAY: 3,
+  FRINGE: 4,
+  GREEN: 5,
+  SAND: 6,
+  WATER: 7,
+  TEE: 8,
+} as const;
+export type Surf = (typeof S)[keyof typeof S];
+
+export const SURF_NAME: Record<number, string> = {
+  0: 'OUT OF BOUNDS', 1: 'DEEP ROUGH', 2: 'ROUGH', 3: 'FAIRWAY', 4: 'FRINGE',
+  5: 'GREEN', 6: 'BUNKER', 7: 'WATER', 8: 'TEE',
+};
+
+export interface Tree { id: number; x: number; y: number; r: number; h: number; pal: number }
+
+/** Decor mask values (visual + tree exclusion). */
+export const M = { NONE: 0, ROAD: 1, BUILDING: 2, PATH: 3, RIVER: 4 } as const;
+
+export function distToSeg(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax, dy = by - ay;
+  const l2 = dx * dx + dy * dy;
+  let t = l2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+export function distToPolyline(px: number, py: number, pts: [number, number][]): number {
+  let best = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    best = Math.min(best, distToSeg(px, py, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]));
+  }
+  if (pts.length === 1) best = Math.hypot(px - pts[0][0], py - pts[0][1]);
+  return best;
+}
+
+function inEll(e: Ell, x: number, y: number, wobble: number, seed: number, grow = 0): boolean {
+  const dx = (x - e.x) / (e.rx + grow), dy = (y - e.y) / (e.ry + grow);
+  return dx * dx + dy * dy < 1 + wobble * (valueNoise(x, y, seed, 5) - 0.5);
+}
+
+export class Terrain {
+  readonly w: number;
+  readonly h: number;
+  readonly surf: Uint8Array;
+  readonly mask: Uint8Array;
+  readonly trees: Tree[] = [];
+  /** Centerline from tee through the fairway to the green; used for tree clearance and auto-aim. */
+  readonly path: [number, number][];
+  private treeGrid = new Map<number, Tree[]>();
+
+  constructor(public readonly hole: HoleDef) {
+    this.w = hole.w;
+    this.h = hole.h;
+    this.surf = new Uint8Array(this.w * this.h);
+    this.mask = new Uint8Array(this.w * this.h);
+    this.path = [[hole.tee.x, hole.tee.y]];
+    for (const f of hole.fairway) this.path.push(...f.pts);
+    this.path.push([hole.green.x, hole.green.y]);
+    this.buildSurface();
+    this.buildTrees();
+  }
+
+  at(x: number, y: number): number {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    if (xi < 0 || yi < 0 || xi >= this.w || yi >= this.h) return S.OB;
+    return this.surf[yi * this.w + xi];
+  }
+
+  /** Height of the green surface in yards (0 elsewhere). */
+  greenHeight(x: number, y: number): number {
+    const g = this.hole.green, sl = this.hole.slope;
+    let h = sl.gx * (x - g.x) + sl.gy * (y - g.y);
+    for (const b of sl.bumps) {
+      const d2 = ((x - b.x) ** 2 + (y - b.y) ** 2) / (b.r * b.r);
+      h += b.h * Math.exp(-d2);
+    }
+    return h;
+  }
+
+  grad(x: number, y: number): [number, number] {
+    const e = 0.25;
+    return [
+      (this.greenHeight(x + e, y) - this.greenHeight(x - e, y)) / (2 * e),
+      (this.greenHeight(x, y + e) - this.greenHeight(x, y - e)) / (2 * e),
+    ];
+  }
+
+  treesNear(x: number, y: number): Tree[] {
+    const out: Tree[] = [];
+    const cx = Math.floor(x / 16), cy = Math.floor(y / 16);
+    for (let gy = cy - 1; gy <= cy + 1; gy++)
+      for (let gx = cx - 1; gx <= cx + 1; gx++) {
+        const list = this.treeGrid.get(gy * 1000 + gx);
+        if (list) out.push(...list);
+      }
+    return out;
+  }
+
+  private buildSurface(): void {
+    const hole = this.hole, seed = hole.seed;
+    const fringe: Ell = { ...hole.green };
+    for (let y = 0; y < this.h; y++) {
+      for (let x = 0; x < this.w; x++) {
+        const edge = Math.min(x, y, this.w - 1 - x, this.h - 1 - y);
+        const n = valueNoise(x, y, seed, 9);
+        let s: number = S.ROUGH;
+        if (edge < 22 + n * 8) s = S.DEEP;
+        for (const f of hole.fairway) {
+          const d = distToPolyline(x, y, f.pts);
+          if (d < f.width / 2 + (valueNoise(x, y, seed + 1, 7) - 0.5) * 5) s = S.FAIRWAY;
+        }
+        if (inEll(fringe, x, y, 0.15, seed + 2, 3)) s = S.FRINGE;
+        if (inEll(hole.green, x, y, 0.12, seed + 3)) s = S.GREEN;
+        for (const b of hole.bunkers) if (inEll(b, x, y, 0.35, seed + 4)) s = S.SAND;
+        for (const wt of hole.water) if (inEll(wt, x, y, 0.3, seed + 5)) s = S.WATER;
+        for (const c of hole.creeks ?? []) {
+          if (distToPolyline(x, y, c.pts) < c.width / 2 + (valueNoise(x, y, seed + 6, 4) - 0.5) * 2.5) s = S.WATER;
+        }
+        if (Math.abs(x - hole.tee.x) <= 6 && Math.abs(y - hole.tee.y) <= 4) s = S.TEE;
+        if (edge < 8) s = S.OB;
+        let m: number = M.NONE;
+        if (hole.river) {
+          const d = hole.river === 'top' ? y : this.h - 1 - y;
+          if (d < 16 + n * 4) { s = S.OB; m = M.RIVER; }
+        }
+        for (const p of hole.paths ?? []) {
+          if ((s === S.ROUGH || s === S.DEEP) && distToPolyline(x, y, p.pts) < p.width / 2 + 0.2) m = M.PATH;
+        }
+        for (const r of hole.roads ?? []) {
+          if (distToPolyline(x, y, r.pts) < r.width / 2) { s = S.OB; m = M.ROAD; }
+        }
+        for (const b of hole.buildings ?? []) {
+          if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { s = S.OB; m = M.BUILDING; }
+        }
+        this.surf[y * this.w + x] = s;
+        this.mask[y * this.w + x] = m;
+      }
+    }
+  }
+
+  private buildTrees(): void {
+    const hole = this.hole;
+    const rng = mulberry32(hole.seed * 977);
+    const fwHalf = Math.max(...hole.fairway.map((f) => f.width / 2));
+    const cfg = { rough: 0.04, clearance: 12, scale: 1, autumn: 0, pines: 0, apples: 0, rocks: 0, ...(hole.trees ?? {}) };
+    // 0 summer green, 1-3 autumn (orange, red, yellow), 4 pine, 5 spruce, 6 apple, 7 boulder
+    const pal = () => (rng() < cfg.rocks ? 7 : rng() < cfg.apples ? 6 : rng() < cfg.pines ? 4 + (rng() < 0.35 ? 1 : 0) : rng() < cfg.autumn ? 1 + Math.floor(rng() * 3) : 0);
+    const maskAt = (x: number, y: number) => {
+      const xi = Math.floor(x), yi = Math.floor(y);
+      return xi < 0 || yi < 0 || xi >= this.w || yi >= this.h ? 0 : this.mask[yi * this.w + xi];
+    };
+    let id = 0;
+    const add = (t: Tree) => {
+      this.trees.push(t);
+      const key = Math.floor(t.y / 16) * 1000 + Math.floor(t.x / 16);
+      if (!this.treeGrid.has(key)) this.treeGrid.set(key, []);
+      this.treeGrid.get(key)!.push(t);
+    };
+    for (const [x, y, r] of hole.specimens ?? []) add({ id: id++, x, y, r, h: r * 2.8, pal: pal() });
+    const step = 6;
+    for (let gy = 0; gy < this.h; gy += step) {
+      for (let gx = 0; gx < this.w; gx += step) {
+        const x = gx + (rng() - 0.5) * 5, y = gy + (rng() - 0.5) * 5;
+        const s = this.at(x, y);
+        if (s === S.WATER || s === S.SAND || s === S.GREEN || s === S.FRINGE || s === S.TEE || s === S.FAIRWAY) continue;
+        if (maskAt(x, y) || maskAt(x - 4, y) || maskAt(x + 4, y) || maskAt(x, y - 4) || maskAt(x, y + 4)) continue;
+        let nearCreek = false;
+        for (const c of hole.creeks ?? []) if (distToPolyline(x, y, c.pts) < c.width / 2 + 3) nearCreek = true;
+        if (nearCreek) continue;
+        if (Math.hypot(x - hole.green.x, y - hole.green.y) < hole.green.rx + 12) continue;
+        if (Math.hypot(x - hole.tee.x, y - hole.tee.y) < 16) continue;
+        let near = false;
+        for (const wt of hole.water) if (inEll(wt, x, y, 0, 0, 5)) near = true;
+        for (const b of hole.bunkers) if (inEll(b, x, y, 0, 0, 3)) near = true;
+        if (near) continue;
+        const inForest = hole.forests.some((f) => inEll(f, x, y, 0.3, hole.seed + 9));
+        const clearance = distToPolyline(x, y, this.path);
+        if (!inForest && clearance < fwHalf + cfg.clearance && s !== S.OB) continue;
+        let p = cfg.rough;
+        if (s === S.OB) p = 0.85;
+        else if (s === S.DEEP) p = hole.look?.deep === 'fescue' ? 0.06 : 0.5;
+        if (inForest) p = 0.7;
+        if (rng() > p) continue;
+        const kind = pal();
+        let r = (3 + rng() * 2.5) * (s === S.OB ? 1 : cfg.scale);
+        let h = (9 + rng() * 7) * (s === S.OB ? 1 : cfg.scale);
+        if (kind === 6) { r = Math.min(r, 5.5); h = Math.min(h, 9); }
+        if (kind === 7) { r = 2.2 + rng() * 2; h = 3; }
+        add({ id: id++, x, y, r, h, pal: kind });
+      }
+    }
+    this.trees.sort((a, b) => a.y - b.y);
+  }
+}
+
+// ---------- Rendering (browser only) ----------
+
+type RGB = [number, number, number];
+const C: Record<string, RGB> = {
+  ob: [30, 70, 36], obAlt: [26, 62, 32],
+  deep: [50, 108, 46], deepAlt: [42, 96, 40],
+  rough: [74, 146, 56], roughAlt: [64, 134, 50], roughEdge: [56, 118, 44],
+  fw1: [114, 198, 76], fw2: [102, 186, 68],
+  fringe: [90, 174, 64],
+  greenLo: [104, 190, 78], greenHi: [156, 230, 112],
+  sand: [234, 214, 152], sandAlt: [218, 196, 132], sandEdge: [176, 146, 88],
+  water: [50, 108, 206], waterAlt: [72, 134, 226], waterEdge: [150, 198, 244],
+  tee: [124, 206, 86],
+  path: [206, 196, 170], pathAlt: [190, 180, 152],
+  road: [78, 80, 90], roadAlt: [70, 72, 82], curb: [150, 150, 158],
+};
+
+function mix(a: RGB, b: RGB, t: number): RGB {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+export function pixelCircle(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+  const R = Math.max(0, r);
+  for (let dy = -Math.floor(R); dy <= Math.floor(R); dy++) {
+    const half = Math.floor(Math.sqrt(Math.max(0, R * R - dy * dy)) + 0.5);
+    ctx.fillRect(Math.round(cx) - half, Math.round(cy) + dy, half * 2 + 1, 1);
+  }
+}
+
+export function renderTerrain(t: Terrain): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = t.w;
+  cv.height = t.h;
+  const ctx = cv.getContext('2d')!;
+  const img = ctx.createImageData(t.w, t.h);
+  const d = img.data;
+  const seed = t.hole.seed;
+
+  let gMin = Infinity, gMax = -Infinity;
+  for (let y = 0; y < t.h; y++)
+    for (let x = 0; x < t.w; x++)
+      if (t.surf[y * t.w + x] === S.GREEN) {
+        const h = t.greenHeight(x + 0.5, y + 0.5);
+        gMin = Math.min(gMin, h); gMax = Math.max(gMax, h);
+      }
+  const gRange = Math.max(0.01, gMax - gMin);
+
+  for (let y = 0; y < t.h; y++) {
+    for (let x = 0; x < t.w; x++) {
+      const s = t.surf[y * t.w + x];
+      const r = hash2(x, y, seed);
+      const n = valueNoise(x, y, seed + 7, 4);
+      const nb = (dx: number, dy: number) => t.at(x + dx, y + dy);
+      const neighbors = [nb(1, 0), nb(-1, 0), nb(0, 1), nb(0, -1)];
+      let c: RGB;
+      const shade = (q: RGB, k: number): RGB => [q[0] * k, q[1] * k, q[2] * k];
+      switch (s) {
+        case S.OB: c = tileRGB('ob', x, y); break;
+        case S.DEEP: c = tileRGB(t.hole.look?.deep ?? 'deep_rough', x, y); break;
+        case S.ROUGH: {
+          c = tileRGB('rough', x, y);
+          if (neighbors.some((q) => q === S.FAIRWAY || q === S.FRINGE || q === S.TEE)) c = shade(c, 0.86);
+          break;
+        }
+        case S.FAIRWAY: c = tileRGB(Math.floor((x + y * 0.25) / 8) % 2 === 0 ? 'fairway_a' : 'fairway_b', x, y); break;
+        case S.FRINGE: c = tileRGB('fringe', x, y); break;
+        case S.GREEN: {
+          // checkerboard mowing, lightened on the high side so slopes stay readable
+          const h = (t.greenHeight(x + 0.5, y + 0.5) - gMin) / gRange;
+          c = shade(tileRGB('green', x, y), 0.9 + Math.round(h * 4) / 4 * 0.18);
+          break;
+        }
+        case S.SAND: {
+          c = tileRGB('sand', x, y);
+          if (neighbors.some((q) => q !== S.SAND)) c = C.sandEdge;
+          break;
+        }
+        case S.WATER: {
+          c = tileRGB('water_0', x, y);
+          if (neighbors.some((q) => q !== S.WATER)) c = C.waterEdge;
+          break;
+        }
+        case S.TEE: c = tileRGB('tee', x, y); break;
+        default: c = tileRGB('rough', x, y);
+      }
+      void r; void n;
+      const mk = t.mask[y * t.w + x];
+      if (mk === M.PATH) c = tileRGB('path', x, y);
+      else if (mk === M.RIVER) c = tileRGB('water_0', x, y + 3);
+      else if (mk === M.ROAD) {
+        c = tileRGB('road', x, y);
+        if ([t.mask[y * t.w + x + 1], t.mask[y * t.w + x - 1], t.mask[(y + 1) * t.w + x], t.mask[(y - 1) * t.w + x]].some((q) => q !== M.ROAD && q !== undefined)) c = C.curb;
+      }
+      const i = (y * t.w + x) * 4;
+      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // Tee markers
+  const tee = t.hole.tee;
+  drawSpr(ctx, 'tee_marker', tee.x - 6, tee.y - 5);
+  drawSpr(ctx, 'tee_marker', tee.x - 6, tee.y + 2);
+
+  // OB stakes along the inner OB line
+  ctx.fillStyle = '#f4f4f4';
+  for (let x = 10; x < t.w - 10; x += 12) { ctx.fillRect(x, 8, 1, 2); ctx.fillRect(x, t.h - 10, 1, 2); }
+  for (let y = 10; y < t.h - 10; y += 12) { ctx.fillRect(8, y, 1, 2); ctx.fillRect(t.w - 9, y, 1, 2); }
+
+  // Road center lines
+  ctx.fillStyle = '#e8c840';
+  for (const r of t.hole.roads ?? []) {
+    for (let i = 1; i < r.pts.length; i++) {
+      const [ax, ay] = r.pts[i - 1], [bx, by] = r.pts[i];
+      const len = Math.hypot(bx - ax, by - ay);
+      for (let s = 0; s < len; s += 1) {
+        if (Math.floor(s / 4) % 2) continue;
+        ctx.fillRect(Math.round(ax + ((bx - ax) * s) / len), Math.round(ay + ((by - ay) * s) / len), 1, 1);
+      }
+    }
+  }
+
+  // Buildings, then trees back to front
+  for (const b of t.hole.buildings ?? []) drawBuilding(ctx, b);
+  for (const tr of t.trees) drawTree(ctx, tr);
+  return cv;
+}
+
+const TREE_PAL = [
+  ['#14381e', '#2c6a34', '#3f8a44', '#62ad58'], // summer green
+  ['#4a1e0c', '#a8401a', '#d8662a', '#f2a04a'], // autumn orange
+  ['#3e0e12', '#8e1e22', '#c23a2e', '#e8725a'], // red maple
+  ['#4a3a0c', '#b08a1a', '#dcb432', '#f4dc78'], // yellow
+];
+
+function drawBuilding(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number; kind: string }): void {
+  if (b.kind === 'silo') { drawSilo(ctx, b); return; }
+  const LOOKS: Record<string, { roof: string; wall: string; edge: string; ridge: string }> = {
+    fieldhouse: { roof: 'roof_copper', wall: 'wall_tan', edge: '#24402b', ridge: '#5b8c62' },
+    house: { roof: 'roof_shingle', wall: 'wall_siding', edge: '#3a1f16', ridge: '#8a5442' },
+    clubhouse: { roof: 'roof_shingle', wall: 'wall_siding', edge: '#3a1f16', ridge: '#8a5442' },
+    barn: { roof: 'roof_tin', wall: 'wall_barn', edge: '#3a1410', ridge: '#c8ccd8' },
+    mansion: { roof: 'roof_slate', wall: 'wall_stone', edge: '#2e2f36', ridge: '#9ca0ac' },
+    brick: { roof: 'roof_slate', wall: 'wall_brick', edge: '#2e2f36', ridge: '#7c7f8c' },
+  };
+  const look = LOOKS[b.kind] ?? LOOKS.brick;
+  const wallH = Math.min(8, Math.max(5, Math.floor(b.h / 3)));
+  const roofH = b.h - wallH;
+  ctx.fillStyle = 'rgba(8,24,10,0.35)';
+  ctx.fillRect(b.x + 3, b.y + 3, b.w, b.h);
+  ctx.fillStyle = look.edge;
+  ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
+  const fill = (name: string, x: number, y: number, w: number, h: number) => {
+    const pat = ctx.createPattern(spriteCanvas(name), 'repeat');
+    if (!pat) return;
+    ctx.save(); ctx.translate(x, y); ctx.fillStyle = pat; ctx.fillRect(0, 0, w, h); ctx.restore();
+  };
+  fill(look.roof, b.x, b.y, b.w, roofH);
+  // ridge line and a lit top edge
+  ctx.fillStyle = look.ridge;
+  ctx.fillRect(b.x + 1, b.y + Math.floor(roofH / 2), b.w - 2, 1);
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.fillRect(b.x, b.y, b.w, 1);
+  fill(look.wall, b.x, b.y + roofH, b.w, wallH);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.fillRect(b.x, b.y + roofH, b.w, 1);
+  const [ww, wh] = frameSize('window');
+  const wy = b.y + roofH + Math.max(1, Math.floor((wallH - wh) / 2));
+  const door = b.kind !== 'brick';
+  const dx = b.x + Math.floor(b.w / 2) - 2;
+  for (let x = b.x + 2; x + ww <= b.x + b.w - 2; x += ww + 3) {
+    if (door && x + ww > dx - 1 && x < dx + 6) continue;
+    drawSpr(ctx, 'window', x, wy);
+  }
+  if (door) { const [, dh] = frameSize('door'); drawSpr(ctx, 'door', dx, b.y + b.h - dh); }
+  if (b.kind === 'mansion') {
+    // portico columns across the front
+    ctx.fillStyle = '#f8f2e2';
+    for (let x = dx - 8; x <= dx + 12; x += 4) ctx.fillRect(x, b.y + roofH - 2, 1, wallH + 2);
+    ctx.fillStyle = '#c4b89c'; ctx.fillRect(dx - 9, b.y + roofH - 3, 23, 2);
+  }
+  if (b.kind === 'barn') {
+    // big white X doors
+    ctx.fillStyle = '#f4ecd8';
+    const bw = Math.min(10, b.w - 4), bx = b.x + Math.floor((b.w - bw) / 2), by = b.y + roofH + 1, bh = wallH - 1;
+    ctx.fillRect(bx, by, bw, 1); ctx.fillRect(bx, by, 1, bh); ctx.fillRect(bx + bw - 1, by, 1, bh);
+    for (let i = 0; i < bw; i++) { ctx.fillRect(bx + i, by + Math.round((i / bw) * (bh - 1)), 1, 1); ctx.fillRect(bx + bw - 1 - i, by + Math.round((i / bw) * (bh - 1)), 1, 1); }
+  }
+}
+
+function drawSilo(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number }): void {
+  const r = Math.floor(b.w / 2), cx = b.x + r;
+  ctx.fillStyle = 'rgba(8,24,10,0.35)';
+  ctx.fillRect(b.x + 3, b.y + 3, b.w, b.h);
+  for (let y = b.y + r; y < b.y + b.h; y++) {
+    for (let x = b.x; x < b.x + b.w; x++) {
+      const t = (x - b.x) / Math.max(1, b.w - 1);
+      ctx.fillStyle = (y - b.y) % 4 === 0 ? '#7a7264' : t < 0.35 ? '#d8d2c4' : t < 0.75 ? '#b8b0a0' : '#8a8274';
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  ctx.fillStyle = '#5d5f6b';
+  for (let dy = -r; dy <= r; dy++) {
+    const half = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
+    ctx.fillRect(cx - half, b.y + r + Math.round(dy * 0.6), half * 2 + 1, 1);
+  }
+  ctx.fillStyle = '#9ca0ac';
+  ctx.fillRect(cx - Math.floor(r / 2), b.y + r - Math.floor(r * 0.4), Math.max(1, r - 1), 1);
+}
+
+const TREE_SIZES: [string, number][] = [['xs', 4], ['t', 5], ['s', 6], ['m', 8], ['l', 11]];
+const TREE_VARIETY = ['_green', '', '_red', '_yellow']; // TREE_PAL order: summer green, orange, red, yellow
+
+function drawTree(ctx: CanvasRenderingContext2D, tr: Tree): void {
+  const cx = Math.round(tr.x), base = Math.round(tr.y);
+  const R = tr.r + 1;
+  let size = TREE_SIZES[0];
+  for (const z of TREE_SIZES) if (Math.abs(z[1] - R) < Math.abs(size[1] - R)) size = z;
+  // shadow toward the lower right
+  ctx.fillStyle = 'rgba(8,28,12,0.35)';
+  for (let dy = -2; dy <= 2; dy++) {
+    const half = Math.round(Math.sqrt(Math.max(0, 1 - (dy / 2.5) ** 2)) * (tr.pal === 7 ? R * 0.7 : R + 1));
+    ctx.fillRect(cx + 2 - half, base + dy, half * 2 + 1, 1);
+  }
+  const small = (z: string) => (z === 'xs' || z === 't' ? z : 's');
+  const name = tr.pal === 7 ? `rock_${tr.r < 2.9 ? 'xs' : tr.r < 3.6 ? 't' : 's'}`
+    : tr.pal === 6 ? `apple_${small(size[0])}`
+    : tr.pal >= 4 ? `${tr.pal === 5 ? 'spruce' : 'pine'}_${size[0]}` : `tree_${size[0]}${TREE_VARIETY[tr.pal] ?? '_green'}`;
+  const [w, h] = frameSize(name);
+  drawSpr(ctx, name, cx - Math.floor(w / 2), base - h + 2, tr.id % 3 === 0);
+}

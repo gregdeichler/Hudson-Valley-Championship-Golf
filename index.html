@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#14213d" />
+  <title>HV Championship Golf</title>
+  <meta name="description" content="16-bit arcade golf on real Hudson Valley courses. Plays in any browser and on phones." />
+  <meta property="og:title" content="HV Championship Golf" />
+  <meta property="og:description" content="16-bit arcade golf on real Hudson Valley courses." />
+  <meta property="og:image" content="thumb.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <!-- To use a leaderboard API on another host: <meta name="hvgolf-api" content="https://scores.example.com/api/" /> -->
+  <link rel="artifact-thumbnail" href="thumb.png">
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB2UlEQVR42u2bsUoDQRCG/4iFpWDKFEKaFMFGH8AujYXYClYixMLH8AFsAmJrIQT79D6BWKQJKFieYGkhaKFb3HKT293M3U24f7rbTe6W+b+dm7nd7QwvD37QYttAy40OoAPogHbbZl0P2tndTvrfx+snCVgrAlKVjr2fFhkkwIriD2dTAMD38VGu/fRkK+i5qUSQACtzXbL7x6/Cdp8MN55YEkiAVeXTyYgjgQSsm/KSPWUZAGB8+3c9uegFkUACrCvvlJXMKQ30lo5fIoEEWJ3L5YqzGqyWgKbnvrbSUiwgAdYGpK08YwAdQAfExQDrOb/224BTgA6gA+gAOoAOYB5QnfX7XZXfLxYZCTBNQKzSWvdflQwSYFXx1HHEEkECIOy8kKpCK8qXESGRwG+CqTGgTPmb0V1h+9Xs3CQJJEArD5CU9/slEmbjOQDg+jl/PZoMWAs0SkDZ2yDUXubvS5V3tr93WNivRQJXh1eNAS6ahuYBTvnh4H+l5y3f75T1SfD7Uy00I2w9AZ3QM0N+LPBJcNHeV77uPMBXnnuEtAgoWzlqqkYIzflJgFYmKOUHkhJaZIRGde4VrqsWCM0Uq/qaq3WChARoe76u/QU8M2R1ZUhShucGjdov6r2sDOU9+48AAAAASUVORK5CYII=">
+  <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADH0lEQVR42u3dsU4UQRzA4cFYUJJIeYUJDcXFRh6AjsbC0JJQGRIoeAwfwIbE2FqYGHt6n8BY0JBoYnkmlhYUtHCLzt6wszs3833dmePwjl/m5r/sLRvzs70AD3niJUAciANxIA7EgTgQB+JAHIgDxIE4EAfiQBwU5WnFz+3Z861Jvu/vH3+sHHhbQRwgDsRBO9PKVKPHCP/VYqcbKwfiQByIg5Y2pMXuNz8df7578+b1q+iXHB1uDv7cJ9m0WjkQB+JAHIiDBqeVNToWnuDjl78r3b/PdLP0io0zvFg5EAfiQBxUtCGtewc68gY2hHB0uDXC8XUrB+JAHIgDcVDftGI2GdzXxeLuzdP3y3e4OJkNPr9YORAH4kAciIMKphXjyX8miwTd0SOE2SN/KAnDi5UDcSAOxIGLt9S42fzHftPKgbcVxIE4EAcMMK04WL6Oo0f3pxY9oG7lQByIA3EgDvxuxWxi5UAciANxIA4QB+JAHIgDcRDW7PC5U3tqFf0wrZUDbyuIA3EgDsSBOBAH4kAciAPEgTgQB+JAHIgDcSAOxIE4IFR58Zadne0Cv8X19cLKgbcVxAHiQBzUNK2MMHoU+0QKGXCsHIgDcSAOxEGD00o1k8hUr88444yVA3EgDsRBGRvS7hUIEy4+aQeae8easEX1d2XxtoI4EAfioMHD54PMJu8OPqz6JeeXb8wvAx5it3IgDsSBOGjp7POE7Wf0QRL2p5enV0v/8vZb5A4HF7tWDrytgDgQB+KgkGllkNN/cvh+9euRs0nXyxf7qz5ImfNL9NQeKwfiQByIA3HQwu9WuqeZ5PhoQnc2me/O7t3+GXmE7ljRZ34pczbJ8elZKwfiQByIgzFszM/2Bn/Q6NH0PvvTpTN34tvPls4+77P9TDhebuVAHIgDcSAOqp9WEuYXFwPKfZkeKwfiQByIA3EQnOzTYy/dZ3hJ2LGXOeDkOA0nx2xi5UAciANx0NKVfTJ92raQP8dayCddrRyIA3EgDsSBaWWc3XghFw+qZhKxciAOxIE4sCHNv2ubag9b7AbTyoE4EAfiQByslVsEg6n3ry8iKQAAAABJRU5ErkJggg==">
+  <meta name="apple-mobile-web-app-title" content="HV Golf">
+  <style>
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%;
+      background: #0b1020; overflow: hidden;
+      touch-action: none; -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    }
+    #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
+    canvas#screen {
+      image-rendering: pixelated; image-rendering: crisp-edges;
+      display: block; touch-action: none;
+      box-shadow: 0 0 0 2px #1d2b53, 0 8px 40px rgba(0,0,0,.6);
+    }
+    #rotate {
+      display: none; position: fixed; inset: 0; z-index: 10;
+      background: #0b1020; color: #fff1e8;
+      font: bold 16px/1.4 ui-monospace, Menlo, Consolas, monospace;
+      align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }
+    #rotate .phone { font-size: 48px; display: block; margin-bottom: 12px; transform: rotate(90deg); }
+    @media (orientation: portrait) and (pointer: coarse) {
+      #rotate { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap"><canvas id="screen" width="320" height="180"></canvas></div>
+  <div id="rotate"><div><span class="phone">▯</span>Turn your phone sideways<br/>to play HV Championship Golf</div></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

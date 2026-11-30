@@ -1,0 +1,16 @@
+# Run without Docker (Node 22.13+): copy the repo to /opt/hvgolf, run `npm ci && npm run build`, then
+#   sudo cp deploy/hvgolf.service /etc/systemd/system/ && sudo systemctl enable --now hvgolf
+[Unit]
+Description=HV Championship Golf
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/hvgolf
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/server.mjs
+Environment=PORT=8080 DATA_DIR=/var/lib/hvgolf TRUST_PROXY=1
+StateDirectory=hvgolf
+DynamicUser=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
