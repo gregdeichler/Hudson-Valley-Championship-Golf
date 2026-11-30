@@ -1,0 +1,159 @@
+{
+  "venue": "dinsmore",
+  "title": "Dinsmore Golf Course, Staatsburg, NY",
+  "osm_file": "scripts/data/dinsmore_osm.json",
+  "dem_file": "scripts/data/dinsmore_dem.json",
+  "output": "src/osm/dinsmore_osm.ts",
+  "lat0": 41.85792,
+  "lon0": -73.92193,
+  "free_drop_roads": true,
+  "exclude_water_ids": [
+    4059058
+  ],
+  "trees": {
+    "rough": 0.06,
+    "clearance": 10,
+    "scale": 1.35,
+    "autumn": 0.5
+  },
+  "loops": [
+    {
+      "export": "DINSMORE_FRONT_OSM",
+      "seed_base": 801,
+      "holes": [
+        {
+          "ref": "1",
+          "name": "ALBANY POST",
+          "par": 5,
+          "yards": 462,
+          "hcp": 11
+        },
+        {
+          "ref": "2",
+          "name": "HUDSON VIEW",
+          "par": 3,
+          "yards": 138,
+          "hcp": 15
+        },
+        {
+          "ref": "3",
+          "name": "THE MANSION",
+          "par": 4,
+          "yards": 372,
+          "hcp": 5
+        },
+        {
+          "ref": "4",
+          "name": "CATSKILLS",
+          "par": 3,
+          "yards": 120,
+          "hcp": 13
+        },
+        {
+          "ref": "5",
+          "name": "OLD COURSE",
+          "par": 4,
+          "yards": 301,
+          "hcp": 7
+        },
+        {
+          "ref": "6",
+          "name": "WEE ONE",
+          "par": 3,
+          "yards": 84,
+          "hcp": 17
+        },
+        {
+          "ref": "7",
+          "name": "NORRIE",
+          "par": 5,
+          "yards": 460,
+          "hcp": 9
+        },
+        {
+          "ref": "8",
+          "name": "GILDED AGE",
+          "par": 3,
+          "yards": 181,
+          "hcp": 3
+        },
+        {
+          "ref": "9",
+          "name": "STAATSBURG",
+          "par": 4,
+          "yards": 372,
+          "hcp": 1
+        }
+      ]
+    },
+    {
+      "export": "DINSMORE_BACK_OSM",
+      "seed_base": 851,
+      "holes": [
+        {
+          "ref": "10",
+          "name": "RIVER ROAD",
+          "par": 4,
+          "yards": 408,
+          "hcp": 8
+        },
+        {
+          "ref": "11",
+          "name": "OLD ELM",
+          "par": 4,
+          "yards": 340,
+          "hcp": 6
+        },
+        {
+          "ref": "12",
+          "name": "MILLS",
+          "par": 5,
+          "yards": 489,
+          "hcp": 12
+        },
+        {
+          "ref": "13",
+          "name": "PURDY",
+          "par": 4,
+          "yards": 374,
+          "hcp": 16
+        },
+        {
+          "ref": "14",
+          "name": "THE PUNCHBOWL",
+          "par": 3,
+          "yards": 163,
+          "hcp": 18
+        },
+        {
+          "ref": "15",
+          "name": "WEST VIEW",
+          "par": 4,
+          "yards": 435,
+          "hcp": 2
+        },
+        {
+          "ref": "16",
+          "name": "LONG WALK",
+          "par": 5,
+          "yards": 510,
+          "hcp": 10
+        },
+        {
+          "ref": "17",
+          "name": "MANSION GATE",
+          "par": 3,
+          "yards": 197,
+          "hcp": 4
+        },
+        {
+          "ref": "18",
+          "name": "LAST ONE",
+          "par": 4,
+          "yards": 340,
+          "hcp": 14
+        }
+      ]
+    }
+  ]
+}

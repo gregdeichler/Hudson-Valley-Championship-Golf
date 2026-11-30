@@ -1,0 +1,157 @@
+{
+  "venue": "mccann",
+  "title": "McCann Memorial Golf Course, Poughkeepsie, NY",
+  "osm_file": "scripts/data/mccann_osm.json",
+  "dem_file": "scripts/data/mccann_dem.json",
+  "output": "src/osm/mccann_osm.ts",
+  "lat0": 41.66732,
+  "lon0": -73.91297,
+  "boundary_way_id": 138756636,
+  "free_drop_roads": true,
+  "trees": {
+    "rough": 0.12,
+    "clearance": 9,
+    "scale": 1.25,
+    "autumn": 0.5
+  },
+  "loops": [
+    {
+      "export": "MCCANN_FRONT_OSM",
+      "seed_base": 501,
+      "holes": [
+        {
+          "ref": "1",
+          "name": "WILBUR BLVD",
+          "par": 4,
+          "yards": 388,
+          "hcp": 9
+        },
+        {
+          "ref": "2",
+          "name": "THE TRUST",
+          "par": 5,
+          "yards": 499,
+          "hcp": 15
+        },
+        {
+          "ref": "3",
+          "name": "MITCHELL",
+          "par": 4,
+          "yards": 429,
+          "hcp": 1
+        },
+        {
+          "ref": "4",
+          "name": "LONG HAUL",
+          "par": 5,
+          "yards": 491,
+          "hcp": 13
+        },
+        {
+          "ref": "5",
+          "name": "THE POND",
+          "par": 3,
+          "yards": 184,
+          "hcp": 3
+        },
+        {
+          "ref": "6",
+          "name": "SPACKENKILL",
+          "par": 4,
+          "yards": 317,
+          "hcp": 5
+        },
+        {
+          "ref": "7",
+          "name": "MAPLES",
+          "par": 4,
+          "yards": 333,
+          "hcp": 11
+        },
+        {
+          "ref": "8",
+          "name": "SHORT STUFF",
+          "par": 3,
+          "yards": 149,
+          "hcp": 17
+        },
+        {
+          "ref": "9",
+          "name": "NINTH",
+          "par": 4,
+          "yards": 393,
+          "hcp": 7
+        }
+      ]
+    },
+    {
+      "export": "MCCANN_BACK_OSM",
+      "seed_base": 551,
+      "holes": [
+        {
+          "ref": "10",
+          "name": "BACK OUT",
+          "par": 4,
+          "yards": 401,
+          "hcp": 2
+        },
+        {
+          "ref": "11",
+          "name": "OAK ALLEY",
+          "par": 4,
+          "yards": 399,
+          "hcp": 6
+        },
+        {
+          "ref": "12",
+          "name": "POND SHOT",
+          "par": 3,
+          "yards": 188,
+          "hcp": 14
+        },
+        {
+          "ref": "13",
+          "name": "DOGLEG",
+          "par": 4,
+          "yards": 411,
+          "hcp": 10
+        },
+        {
+          "ref": "14",
+          "name": "THE LONGEST",
+          "par": 5,
+          "yards": 548,
+          "hcp": 12
+        },
+        {
+          "ref": "15",
+          "name": "LITTLE ONE",
+          "par": 3,
+          "yards": 143,
+          "hcp": 18
+        },
+        {
+          "ref": "16",
+          "name": "CREEKSIDE",
+          "par": 4,
+          "yards": 353,
+          "hcp": 8
+        },
+        {
+          "ref": "17",
+          "name": "GO FOR IT",
+          "par": 5,
+          "yards": 475,
+          "hcp": 16
+        },
+        {
+          "ref": "18",
+          "name": "HOME HOLE",
+          "par": 4,
+          "yards": 423,
+          "hcp": 4
+        }
+      ]
+    }
+  ]
+}

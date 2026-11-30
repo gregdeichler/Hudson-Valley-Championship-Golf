@@ -1,0 +1,156 @@
+{
+  "venue": "casperkill",
+  "title": "Casperkill Golf Club, Poughkeepsie, NY",
+  "osm_file": "scripts/data/casperkill_osm.json",
+  "dem_file": "scripts/data/casperkill_dem.json",
+  "output": "src/osm/casperkill_osm.ts",
+  "lat0": 41.64668,
+  "lon0": -73.91775,
+  "free_drop_roads": true,
+  "trees": {
+    "rough": 0.1,
+    "clearance": 8,
+    "scale": 1.3,
+    "autumn": 0.45
+  },
+  "loops": [
+    {
+      "export": "CASPERKILL_FRONT_OSM",
+      "seed_base": 401,
+      "holes": [
+        {
+          "ref": "1",
+          "name": "SOUTH ROAD",
+          "par": 5,
+          "yards": 508,
+          "hcp": 11
+        },
+        {
+          "ref": "2",
+          "name": "BIG BLUE",
+          "par": 4,
+          "yards": 416,
+          "hcp": 1
+        },
+        {
+          "ref": "3",
+          "name": "OVER THE KILL",
+          "par": 3,
+          "yards": 204,
+          "hcp": 9
+        },
+        {
+          "ref": "4",
+          "name": "THE TERRACE",
+          "par": 4,
+          "yards": 331,
+          "hcp": 13
+        },
+        {
+          "ref": "5",
+          "name": "TRENT'S RIDGE",
+          "par": 5,
+          "yards": 536,
+          "hcp": 15
+        },
+        {
+          "ref": "6",
+          "name": "SHORT FOUR",
+          "par": 4,
+          "yards": 338,
+          "hcp": 17
+        },
+        {
+          "ref": "7",
+          "name": "THE GAUNTLET",
+          "par": 4,
+          "yards": 396,
+          "hcp": 3
+        },
+        {
+          "ref": "8",
+          "name": "GOOSE POND",
+          "par": 3,
+          "yards": 179,
+          "hcp": 7
+        },
+        {
+          "ref": "9",
+          "name": "HOMEWARD",
+          "par": 4,
+          "yards": 353,
+          "hcp": 5
+        }
+      ]
+    },
+    {
+      "export": "CASPERKILL_BACK_OSM",
+      "seed_base": 451,
+      "holes": [
+        {
+          "ref": "10",
+          "name": "THE TURN",
+          "par": 5,
+          "yards": 511,
+          "hcp": 6
+        },
+        {
+          "ref": "11",
+          "name": "MONSTER",
+          "par": 4,
+          "yards": 445,
+          "hcp": 2
+        },
+        {
+          "ref": "12",
+          "name": "ISLAND VIEW",
+          "par": 3,
+          "yards": 208,
+          "hcp": 14
+        },
+        {
+          "ref": "13",
+          "name": "UPHILL",
+          "par": 4,
+          "yards": 417,
+          "hcp": 8
+        },
+        {
+          "ref": "14",
+          "name": "GEESE CROSSING",
+          "par": 4,
+          "yards": 357,
+          "hcp": 16
+        },
+        {
+          "ref": "15",
+          "name": "THE BOWL",
+          "par": 4,
+          "yards": 393,
+          "hcp": 12
+        },
+        {
+          "ref": "16",
+          "name": "SHORT IRON",
+          "par": 3,
+          "yards": 182,
+          "hcp": 18
+        },
+        {
+          "ref": "17",
+          "name": "THE KILL AGAIN",
+          "par": 4,
+          "yards": 425,
+          "hcp": 4
+        },
+        {
+          "ref": "18",
+          "name": "FINISHING FIVE",
+          "par": 5,
+          "yards": 491,
+          "hcp": 10
+        }
+      ]
+    }
+  ]
+}

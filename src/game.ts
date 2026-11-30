@@ -95,6 +95,7 @@ const COURSE_MOOD: Record<string, string> = {
   baird: 'rgba(120,200,255,0.035)',
   'baird-back': 'rgba(140,190,240,0.04)',
   unionvale: 'rgba(255,200,90,0.065)',
+  'unionvale-back': 'rgba(255,200,90,0.065)',
   dinsmore: 'rgba(150,205,245,0.055)',
   'dinsmore-back': 'rgba(180,210,245,0.05)',
   powelton: 'rgba(200,180,255,0.05)',
@@ -3312,7 +3313,7 @@ export class Game {
     drawText(ctx, 'HV CHAMPIONSHIP', W / 2, 4, '#ffec27', 2, 'center');
     const [lw] = frameSize('logo_golf');
     drawSpr(ctx, 'logo_golf', Math.round(W / 2 - lw / 2), 17);
-    drawText(ctx, 'HUDSON VALLEY TOUR - V1.6', W / 2, 46, '#29adff', 1, 'center');
+    drawText(ctx, 'HUDSON VALLEY TOUR - V1.7', W / 2, 46, '#29adff', 1, 'center');
 
     const g = this.golfer;
     this.panel(84, 54, 152, 66);

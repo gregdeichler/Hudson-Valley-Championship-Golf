@@ -1,0 +1,87 @@
+{
+  "venue": "vassar",
+  "title": "Vassar Golf Course, Poughkeepsie, NY",
+  "osm_file": "scripts/data/vassar_osm.json",
+  "dem_file": "scripts/data/vassar_dem.json",
+  "output": "src/vassar_osm.ts",
+  "lat0": 41.686,
+  "lon0": -73.888,
+  "free_drop_roads": true,
+  "trees": {
+    "rough": 0.09,
+    "clearance": 10,
+    "scale": 1.25,
+    "autumn": 0.3
+  },
+  "loops": [
+    {
+      "export": "VASSAR_OSM",
+      "seed_base": 101,
+      "holes": [
+        {
+          "ref": "1",
+          "name": "FIELD HOUSE",
+          "par": 4,
+          "yards": 277,
+          "hcp": 13
+        },
+        {
+          "ref": "2",
+          "name": "RAYMOND AVE",
+          "par": 4,
+          "yards": 269,
+          "hcp": 17
+        },
+        {
+          "ref": "3",
+          "name": "THE KILL",
+          "par": 3,
+          "yards": 117,
+          "hcp": 15
+        },
+        {
+          "ref": "4",
+          "name": "WING FARM",
+          "par": 4,
+          "yards": 377,
+          "hcp": 5
+        },
+        {
+          "ref": "5",
+          "name": "BLODGETT",
+          "par": 4,
+          "yards": 313,
+          "hcp": 9
+        },
+        {
+          "ref": "6",
+          "name": "SKATING POND",
+          "par": 3,
+          "yards": 161,
+          "hcp": 7
+        },
+        {
+          "ref": "7",
+          "name": "THE OAKS",
+          "par": 4,
+          "yards": 300,
+          "hcp": 11
+        },
+        {
+          "ref": "8",
+          "name": "KENYON",
+          "par": 4,
+          "yards": 331,
+          "hcp": 3
+        },
+        {
+          "ref": "9",
+          "name": "HOMEWARD",
+          "par": 4,
+          "yards": 369,
+          "hcp": 1
+        }
+      ]
+    }
+  ]
+}
