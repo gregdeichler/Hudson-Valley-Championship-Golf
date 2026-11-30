@@ -1,0 +1,157 @@
+{
+  "venue": "baird",
+  "title": "James Baird State Park Golf Course, Pleasant Valley, NY",
+  "osm_file": "scripts/data/baird_osm.json",
+  "dem_file": "scripts/data/baird_dem.json",
+  "output": "src/osm/baird_osm.ts",
+  "lat0": 41.68502,
+  "lon0": -73.79732,
+  "free_drop_roads": true,
+  "trees": {
+    "rough": 0.05,
+    "clearance": 14,
+    "scale": 1.25,
+    "autumn": 0.35,
+    "pines": 0.4
+  },
+  "loops": [
+    {
+      "export": "BAIRD_FRONT_OSM",
+      "seed_base": 601,
+      "holes": [
+        {
+          "ref": "1",
+          "name": "FREEDOM ROAD",
+          "par": 4,
+          "yards": 402,
+          "hcp": 12
+        },
+        {
+          "ref": "2",
+          "name": "THE FARM",
+          "par": 5,
+          "yards": 500,
+          "hcp": 8
+        },
+        {
+          "ref": "3",
+          "name": "SHORT HOP",
+          "par": 3,
+          "yards": 126,
+          "hcp": 18
+        },
+        {
+          "ref": "4",
+          "name": "THE LONG ONE",
+          "par": 5,
+          "yards": 552,
+          "hcp": 4
+        },
+        {
+          "ref": "5",
+          "name": "LONG IRON",
+          "par": 3,
+          "yards": 229,
+          "hcp": 10
+        },
+        {
+          "ref": "6",
+          "name": "HAYFIELD",
+          "par": 4,
+          "yards": 430,
+          "hcp": 6
+        },
+        {
+          "ref": "7",
+          "name": "JONES'S TEST",
+          "par": 4,
+          "yards": 461,
+          "hcp": 2
+        },
+        {
+          "ref": "8",
+          "name": "PINE ROW",
+          "par": 3,
+          "yards": 159,
+          "hcp": 16
+        },
+        {
+          "ref": "9",
+          "name": "BACK TO BARN",
+          "par": 4,
+          "yards": 361,
+          "hcp": 14
+        }
+      ]
+    },
+    {
+      "export": "BAIRD_BACK_OSM",
+      "seed_base": 651,
+      "holes": [
+        {
+          "ref": "10",
+          "name": "SILO VIEW",
+          "par": 5,
+          "yards": 537,
+          "hcp": 7
+        },
+        {
+          "ref": "11",
+          "name": "CORNFIELD",
+          "par": 4,
+          "yards": 398,
+          "hcp": 11
+        },
+        {
+          "ref": "12",
+          "name": "LONG THREE",
+          "par": 3,
+          "yards": 216,
+          "hcp": 5
+        },
+        {
+          "ref": "13",
+          "name": "THE BEAST",
+          "par": 5,
+          "yards": 560,
+          "hcp": 1
+        },
+        {
+          "ref": "14",
+          "name": "PASTURE",
+          "par": 4,
+          "yards": 360,
+          "hcp": 15
+        },
+        {
+          "ref": "15",
+          "name": "PINE GAP",
+          "par": 3,
+          "yards": 214,
+          "hcp": 9
+        },
+        {
+          "ref": "16",
+          "name": "EASY FIVE",
+          "par": 5,
+          "yards": 487,
+          "hcp": 17
+        },
+        {
+          "ref": "17",
+          "name": "FENCE LINE",
+          "par": 4,
+          "yards": 397,
+          "hcp": 13
+        },
+        {
+          "ref": "18",
+          "name": "BARN DOOR",
+          "par": 4,
+          "yards": 389,
+          "hcp": 3
+        }
+      ]
+    }
+  ]
+}

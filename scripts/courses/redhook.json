@@ -1,0 +1,156 @@
+{
+  "venue": "redhook",
+  "title": "Red Hook Golf Club, Red Hook, NY",
+  "osm_file": "scripts/data/redhook_osm.json",
+  "dem_file": "scripts/data/redhook_dem.json",
+  "output": "src/osm/redhook_osm.ts",
+  "lat0": 41.97886,
+  "lon0": -73.83155,
+  "free_drop_roads": true,
+  "trees": {
+    "rough": 0.11,
+    "clearance": 8,
+    "scale": 1.3,
+    "autumn": 0.55
+  },
+  "loops": [
+    {
+      "export": "REDHOOK_FRONT_OSM",
+      "seed_base": 1001,
+      "holes": [
+        {
+          "ref": "1",
+          "name": "ROUTE 199",
+          "par": 4,
+          "yards": 362,
+          "hcp": 7
+        },
+        {
+          "ref": "2",
+          "name": "THE SHORT ONE",
+          "par": 3,
+          "yards": 156,
+          "hcp": 17
+        },
+        {
+          "ref": "3",
+          "name": "THE LAKE",
+          "par": 5,
+          "yards": 511,
+          "hcp": 11
+        },
+        {
+          "ref": "4",
+          "name": "TIERS",
+          "par": 4,
+          "yards": 372,
+          "hcp": 5
+        },
+        {
+          "ref": "5",
+          "name": "ORCHARD ROAD",
+          "par": 5,
+          "yards": 454,
+          "hcp": 13
+        },
+        {
+          "ref": "6",
+          "name": "RHINEBECK",
+          "par": 3,
+          "yards": 135,
+          "hcp": 15
+        },
+        {
+          "ref": "7",
+          "name": "THE TOUGHEST",
+          "par": 4,
+          "yards": 399,
+          "hcp": 1
+        },
+        {
+          "ref": "8",
+          "name": "FARM FIELD",
+          "par": 4,
+          "yards": 358,
+          "hcp": 3
+        },
+        {
+          "ref": "9",
+          "name": "UP TO THE CLUB",
+          "par": 4,
+          "yards": 319,
+          "hcp": 9
+        }
+      ]
+    },
+    {
+      "export": "REDHOOK_BACK_OSM",
+      "seed_base": 1051,
+      "holes": [
+        {
+          "ref": "10",
+          "name": "BACK NINE",
+          "par": 4,
+          "yards": 357,
+          "hcp": 10
+        },
+        {
+          "ref": "11",
+          "name": "BARN LOT",
+          "par": 4,
+          "yards": 382,
+          "hcp": 6
+        },
+        {
+          "ref": "12",
+          "name": "APPLE RIDGE",
+          "par": 3,
+          "yards": 143,
+          "hcp": 18
+        },
+        {
+          "ref": "13",
+          "name": "LONG BEND",
+          "par": 5,
+          "yards": 481,
+          "hcp": 8
+        },
+        {
+          "ref": "14",
+          "name": "MEADOW",
+          "par": 4,
+          "yards": 352,
+          "hcp": 12
+        },
+        {
+          "ref": "15",
+          "name": "POND VIEW",
+          "par": 3,
+          "yards": 179,
+          "hcp": 14
+        },
+        {
+          "ref": "16",
+          "name": "DUTCHESS",
+          "par": 4,
+          "yards": 325,
+          "hcp": 16
+        },
+        {
+          "ref": "17",
+          "name": "HOME STRETCH",
+          "par": 5,
+          "yards": 546,
+          "hcp": 2
+        },
+        {
+          "ref": "18",
+          "name": "FINISHER",
+          "par": 4,
+          "yards": 315,
+          "hcp": 4
+        }
+      ]
+    }
+  ]
+}

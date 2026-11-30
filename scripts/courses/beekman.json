@@ -1,0 +1,226 @@
+{
+  "venue": "beekman",
+  "title": "Beekman Golf Course, Hopewell Junction, NY",
+  "osm_file": "scripts/data/beekman_osm.json",
+  "dem_file": "scripts/data/beekman_dem.json",
+  "output": "src/osm/beekman_osm.ts",
+  "lat0": 41.5985,
+  "lon0": -73.77213,
+  "free_drop_roads": true,
+  "trees": {
+    "rough": 0.16,
+    "clearance": 6,
+    "scale": 1.25,
+    "autumn": 0.4,
+    "pines": 0.3
+  },
+  "loops": [
+    {
+      "export": "BEEKMAN_TACONIC_OSM",
+      "seed_base": 701,
+      "holes": [
+        {
+          "way_id": 1228877775,
+          "name": "STORMVILLE",
+          "par": 3,
+          "yards": 168,
+          "hcp": 5
+        },
+        {
+          "way_id": 1228877776,
+          "name": "TACONIC",
+          "par": 5,
+          "yards": 454,
+          "hcp": 15
+        },
+        {
+          "way_id": 1228877777,
+          "name": "THE NARROWS",
+          "par": 4,
+          "yards": 386,
+          "hcp": 7
+        },
+        {
+          "way_id": 1228877778,
+          "name": "DOGWOOD",
+          "par": 3,
+          "yards": 165,
+          "hcp": 13
+        },
+        {
+          "way_id": 1228877779,
+          "name": "THE CLIMB",
+          "par": 4,
+          "yards": 430,
+          "hcp": 1
+        },
+        {
+          "way_id": 1228877780,
+          "name": "THE MOAT",
+          "par": 5,
+          "yards": 466,
+          "hcp": 11
+        },
+        {
+          "way_id": 1228877781,
+          "name": "HOPEWELL",
+          "par": 4,
+          "yards": 312,
+          "hcp": 9
+        },
+        {
+          "way_id": 1228877782,
+          "name": "BERKSHIRE",
+          "par": 4,
+          "yards": 353,
+          "hcp": 17
+        },
+        {
+          "way_id": 1228877783,
+          "name": "LAST CALL",
+          "par": 4,
+          "yards": 391,
+          "hcp": 3
+        }
+      ]
+    },
+    {
+      "export": "BEEKMAN_VALLEY_OSM",
+      "seed_base": 721,
+      "holes": [
+        {
+          "way_id": 1228877784,
+          "name": "VALLEY ROAD",
+          "par": 4,
+          "yards": 384,
+          "hcp": 5
+        },
+        {
+          "way_id": 1228877785,
+          "name": "ROLLER",
+          "par": 5,
+          "yards": 473,
+          "hcp": 11
+        },
+        {
+          "way_id": 1228877786,
+          "name": "SIDEHILL",
+          "par": 4,
+          "yards": 340,
+          "hcp": 7
+        },
+        {
+          "way_id": 1228877787,
+          "name": "LONG CARRY",
+          "par": 3,
+          "yards": 217,
+          "hcp": 13
+        },
+        {
+          "way_id": 1228877788,
+          "name": "VALLEY FIVE",
+          "par": 5,
+          "yards": 455,
+          "hcp": 9
+        },
+        {
+          "way_id": 1228877789,
+          "name": "THE BIG OAK",
+          "par": 5,
+          "yards": 457,
+          "hcp": 15
+        },
+        {
+          "way_id": 1228877790,
+          "name": "DIP",
+          "par": 3,
+          "yards": 182,
+          "hcp": 17
+        },
+        {
+          "way_id": 1228877791,
+          "name": "NARROW GATE",
+          "par": 4,
+          "yards": 340,
+          "hcp": 1
+        },
+        {
+          "way_id": 1228877792,
+          "name": "BACK HOME",
+          "par": 3,
+          "yards": 187,
+          "hcp": 3
+        }
+      ]
+    },
+    {
+      "export": "BEEKMAN_HIGHLAND_OSM",
+      "seed_base": 741,
+      "holes": [
+        {
+          "way_id": 1228877769,
+          "name": "FIRST CLIMB",
+          "par": 4,
+          "yards": 343,
+          "hcp": 9
+        },
+        {
+          "way_id": 1228877770,
+          "name": "SWITCHBACK",
+          "par": 4,
+          "yards": 302,
+          "hcp": 13
+        },
+        {
+          "way_id": 1228877771,
+          "name": "HIGH ROAD",
+          "par": 5,
+          "yards": 510,
+          "hcp": 5
+        },
+        {
+          "way_id": 1228877772,
+          "name": "THE DOGWOODS",
+          "par": 3,
+          "yards": 172,
+          "hcp": 15
+        },
+        {
+          "way_id": 1228877773,
+          "name": "SUMMIT",
+          "par": 5,
+          "yards": 559,
+          "hcp": 1
+        },
+        {
+          "way_id": 1228877774,
+          "name": "LOOKOUT",
+          "par": 4,
+          "yards": 312,
+          "hcp": 11
+        },
+        {
+          "way_id": 1228877793,
+          "name": "STORMVILLE MTN",
+          "par": 4,
+          "yards": 389,
+          "hcp": 3
+        },
+        {
+          "way_id": 1228877794,
+          "name": "DOWNHILL THREE",
+          "par": 3,
+          "yards": 160,
+          "hcp": 17
+        },
+        {
+          "way_id": 1228877795,
+          "name": "THE DESCENT",
+          "par": 4,
+          "yards": 395,
+          "hcp": 7
+        }
+      ]
+    }
+  ]
+}
