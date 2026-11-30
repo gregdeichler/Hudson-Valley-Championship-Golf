@@ -1,12 +1,13 @@
 import { drawText, textWidth } from './font';
 import { COURSES, Course, HoleDef, holeLength, Pt, DRIVE_RANGE, PUTT_GREEN } from './holes';
-import { Terrain, renderTerrain, S, SURF_NAME, pixelCircle } from './terrain';
+import { Terrain, renderTerrain, renderWaterFrames, drawTreeCanopy, WaterAnim, S, SURF_NAME, pixelCircle } from './terrain';
 import { Ball, CLUBS, launch, newBall, step, SPIN, SPIN_NAME, SURF, PUTT_MAX, StepEvent } from './physics';
 import { GOLFERS, Golfer, golferMods, skillOf, GENERIC_LINES } from './golfers';
 import { drawGolfer, Pose } from './sprites';
 import { drawSpr, frameSize, clubReach, spriteCanvas } from './art';
-import { sfx } from './audio';
-import { shareImage } from './share';
+import { sfx, HitKind } from './audio';
+import { shareImage, shareReplayGif } from './share';
+import { ReplayRecorder, ReplayClip, encodeReplayGif } from './replay';
 import { addLocal, localTop, globalTop, submitOnline, online, today, shortDate, ScoreEntry, playerName, setPlayerName } from './scores';
 import { mulberry32 } from './rng';
 import {
@@ -30,11 +31,13 @@ const BTN = {
   clubNext: { x: 59, y: 152, w: 14, h: 27 },
   spin: { x: 74, y: 152, w: 27, h: 27 },
   swing: { x: 251, y: 152, w: 68, h: 27 },
-  map: { x: 284, y: 24, w: 34, h: 11 },
-  sound: { x: 284, y: 37, w: 34, h: 11 },
-  drop: { x: 284, y: 50, w: 34, h: 13 },
-  menu: { x: 2, y: 25, w: 30, h: 11 },
-  card: { x: 34, y: 25, w: 30, h: 11 },
+  map: { x: 274, y: 24, w: 44, h: 11 },
+  sound: { x: 274, y: 37, w: 44, h: 11 },
+  power: { x: 274, y: 50, w: 44, h: 12 },
+  drop: { x: 274, y: 64, w: 44, h: 13 },
+  menu: { x: 2, y: 25, w: 34, h: 11 },
+  cancel: { x: 2, y: 25, w: 44, h: 11 },
+  card: { x: 38, y: 25, w: 48, h: 11 },
 };
 type Mini = 'ctp' | 'drive' | 'putt';
 const MINI_INFO: Record<Mini, { name: string; board: string; how: string; balls: number }> = {
@@ -62,6 +65,44 @@ const CARD_BTN = {
   again: { x: 88, y: 152, w: 70, h: 18 },
   scores: { x: 162, y: 152, w: 70, h: 18 },
   title: { x: 236, y: 152, w: 70, h: 18 },
+  playoff: { x: 14, y: 135, w: 144, h: 14 },
+  replay: { x: 162, y: 135, w: 144, h: 14 },
+  replayCenter: { x: 96, y: 135, w: 128, h: 14 },
+};
+const HOLED_BTN = {
+  replay: { x: 64, y: 132, w: 84, h: 14 },
+  next: { x: 154, y: 132, w: 102, h: 14 },
+};
+const STATS_BTN = {
+  overview: { x: 38, y: 26, w: 118, h: 12 },
+  courses: { x: 164, y: 26, w: 118, h: 12 },
+  prev: { x: 14, y: 154, w: 68, h: 12 },
+  next: { x: 86, y: 154, w: 56, h: 12 },
+  close: { x: 254, y: 154, w: 52, h: 12 },
+};
+const COURSES_BTN = {
+  prev: { x: 10, y: 154, w: 68, h: 12 },
+  next: { x: 82, y: 154, w: 56, h: 12 },
+  close: { x: 256, y: 154, w: 54, h: 12 },
+};
+/** Subtle per-course atmosphere tint to give each Hudson Valley course distinct lighting. */
+const COURSE_MOOD: Record<string, string> = {
+  vassar: 'rgba(255,175,70,0.045)',
+  casperkill: 'rgba(255,215,120,0.035)',
+  'casperkill-back': 'rgba(255,165,90,0.05)',
+  mccann: 'rgba(130,220,160,0.03)',
+  'mccann-back': 'rgba(255,195,110,0.04)',
+  baird: 'rgba(120,200,255,0.035)',
+  'baird-back': 'rgba(140,190,240,0.04)',
+  unionvale: 'rgba(255,200,90,0.065)',
+  dinsmore: 'rgba(150,205,245,0.055)',
+  'dinsmore-back': 'rgba(180,210,245,0.05)',
+  powelton: 'rgba(200,180,255,0.05)',
+  applegreens: 'rgba(255,155,75,0.055)',
+  wiltwyck: 'rgba(120,195,150,0.04)',
+  centennial: 'rgba(255,180,120,0.05)',
+  trumphv: 'rgba(255,210,130,0.05)',
+  stonyford: 'rgba(160,215,155,0.035)',
 };
 const SCORES_BTN = {
   prev: { x: 10, y: 25, w: 150, h: 13 },
@@ -72,24 +113,26 @@ const SCORES_BTN = {
   rename: { x: 12, y: 154, w: 230, h: 14 },
 };
 const MENU_BTN = {
-  resume: { x: 110, y: 64, w: 100, h: 16 },
-  help: { x: 110, y: 84, w: 100, h: 16 },
-  quit: { x: 110, y: 104, w: 100, h: 16 },
+  resume: { x: 104, y: 54, w: 112, h: 16 },
+  replay: { x: 104, y: 74, w: 112, h: 16 },
+  help: { x: 104, y: 94, w: 112, h: 16 },
+  quit: { x: 104, y: 114, w: 112, h: 16 },
 };
 const SAVE = 'hvgolf.';
 function load(key: string): string | null { try { return localStorage.getItem(SAVE + key); } catch { return null; } }
 function save(key: string, v: string): void { try { localStorage.setItem(SAVE + key, v); } catch { /* storage unavailable */ } }
 const METER = { x: 104, y: 156, w: 144, h: 9 };
 const TITLE_BTN = {
-  prev: { x: 62, y: 54, w: 22, h: 70 }, next: { x: 236, y: 54, w: 22, h: 70 },
-  coursePrev: { x: 62, y: 127, w: 98, h: 24 }, courseNext: { x: 160, y: 127, w: 98, h: 24 },
+  prev: { x: 62, y: 54, w: 22, h: 66 }, next: { x: 236, y: 54, w: 22, h: 66 },
+  coursePrev: { x: 74, y: 122, w: 18, h: 19 }, coursePick: { x: 92, y: 122, w: 136, h: 19 }, courseNext: { x: 228, y: 122, w: 18, h: 19 },
+  play: { x: 106, y: 144, w: 108, h: 17 },
   mode: { x: 2, y: 2, w: 60, h: 12 },
   help: { x: 258, y: 2, w: 60, h: 12 },
   stats: { x: 4, y: 165, w: 74, h: 12 },
   scores: { x: 83, y: 165, w: 74, h: 12 },
   minis: { x: 162, y: 165, w: 74, h: 12 },
   daily: { x: 242, y: 165, w: 74, h: 12 },
-  edit: { x: 196, y: 110, w: 36, h: 11 },
+  edit: { x: 196, y: 107, w: 36, h: 11 },
 };
 const CREATE_BTN = {
   tabs: [{ x: 120, y: 24, w: 60, h: 12 }, { x: 184, y: 24, w: 60, h: 12 }, { x: 248, y: 24, w: 60, h: 12 }],
@@ -130,7 +173,8 @@ export class Game {
   hole!: HoleDef;
   terrain!: Terrain;
   private tcv!: HTMLCanvasElement;
-  private cache = new Map<string, { terrain: Terrain; cv: HTMLCanvasElement }>();
+  private water: WaterAnim | null = null;
+  private cache = new Map<string, { terrain: Terrain; cv: HTMLCanvasElement; water: WaterAnim | null }>();
   pin: Pt = { x: 0, y: 0 };
   wind = { x: 0, y: 0, mph: 0, ang: 0 };
 
@@ -148,8 +192,10 @@ export class Game {
   spin = 0;
   mapView = false;
   meter = { phase: 0, pos: 0, power: 0 };
+  private meterTickStep = 0;
   private hitT = -10;
   private preview: { x: number; y: number; z: number }[] = [];
+  private rollPreview: Pt[] = [];
   private landing: (Pt & { tree: boolean }) | null = null;
   private flightT = 0;
   private reachedGreen = false;
@@ -159,6 +205,21 @@ export class Game {
   private chipCalcT = 0;
   private pickedUp = false;
   private lastSwingFrom: Pt = { x: 0, y: 0 };
+  powerLeft = 3;
+  powerShot = false;
+  private lastPower = false;
+
+  // swing juice (hitstop, shake, sinking, flag wobble, reactions)
+  private hitstopT = 0;
+  private shakeT = 0;
+  private shakeMag = 0;
+  private sinkT = 0;
+  private flagWobbleT = 0;
+  private reaction: { kind: 'good' | 'bad'; t: number } | null = null;
+  private rivalNote = '';
+  private playoff = false;
+  private playoffHole = 0;
+  private playoffWinner: string | null = null;
 
   // camera
   cam = { x: 160, y: 90, z: 1 };
@@ -174,10 +235,16 @@ export class Game {
   keys = new Set<string>();
   private titleCam = 0;
   private fx: Fx[] = [];
-  private trail: { x: number; y: number; z: number }[] = [];
+  private trail: { x: number; y: number; z: number; color: string }[] = [];
   opponents: Opponent[] = [];
   pro = false;
-  overlay: null | 'menu' | 'help' | 'card' | 'scores' | 'stats' | 'minis' = null;
+  overlay: null | 'menu' | 'help' | 'card' | 'scores' | 'stats' | 'minis' | 'courses' = null;
+  private statsTab: 'overview' | 'courses' = 'overview';
+  private statsPage = 0;
+  private coursesPage = 0;
+  private clouds: { x: number; y: number; rx: number; ry: number; sp: number }[] = [];
+  private replay = new ReplayRecorder();
+  private lastDt = 1 / 60;
   mini: Mini | null = null;
   private courseOverride: Course | null = null;
   private miniResults: (number | null)[] = [];
@@ -220,6 +287,7 @@ export class Game {
     if (load('seenHelp') !== '1') this.overlay = 'help';
     const cols = ['#e8722a', '#c23a2e', '#dcb432', '#a8401a'];
     for (let i = 0; i < 16; i++) this.leaves.push({ x: Math.random() * W, y: Math.random() * H, ph: Math.random() * 6, c: cols[i % 4] });
+    for (let i = 0; i < 4; i++) this.clouds.push({ x: Math.random() * 480, y: 20 + i * 55 + Math.random() * 20, rx: 34 + Math.random() * 28, ry: 12 + Math.random() * 9, sp: 0.7 + Math.random() * 0.5 });
   }
 
   get roster(): Golfer[] { return [...this.custom, ...GOLFERS]; }
@@ -241,11 +309,12 @@ export class Game {
     let c = this.cache.get(key);
     if (!c) {
       const terrain = new Terrain(this.hole);
-      c = { terrain, cv: renderTerrain(terrain) };
+      c = { terrain, cv: renderTerrain(terrain, false), water: renderWaterFrames(terrain) };
       this.cache.set(key, c);
     }
     this.terrain = c.terrain;
     this.tcv = c.cv;
+    this.water = c.water;
     this.sparkles = [];
     const T = this.terrain;
     for (let k = 0; k < 4000 && this.sparkles.length < 260; k++) {
@@ -257,6 +326,12 @@ export class Game {
   private startRound(): void {
     this.mini = null;
     this.courseOverride = null;
+    this.replay.resetRound();
+    this.playoff = false;
+    this.playoffHole = 0;
+    this.playoffWinner = null;
+    this.powerLeft = 3;
+    this.powerShot = false;
     this.rng = this.daily ? mulberry32(dateSeed(today())) : Math.random;
     this.rs = { fir: 0, firCh: 0, gir: 0, putts: 0, longDrive: 0, chipIns: 0 };
     this.scores = this.course.holes.map(() => null);
@@ -265,6 +340,19 @@ export class Game {
     this.opponents = others.map((g) => ({ g, scores: this.course.holes.map(() => null) }));
     save('golfer', String(this.golferIdx));
     save('course', String(this.courseIdx));
+    this.startHole(0);
+  }
+
+  private startPlayoff(): void {
+    const f = this.finalSummary();
+    const tiedRivals = f.rows.filter((r) => !r.you && r.toPar === f.me.toPar).map((r) => this.opponents[r.oi].g);
+    if (!tiedRivals.length) return;
+    this.playoff = true;
+    this.playoffHole = 1;
+    this.playoffWinner = null;
+    this.powerLeft = 1;
+    this.powerShot = false;
+    this.opponents = tiedRivals.map((g) => ({ g, scores: [null] }));
     this.startHole(0);
   }
 
@@ -301,14 +389,18 @@ export class Game {
     this.pickedUp = false;
     this.bubble = null;
     this.spawnCritters();
-    if (h.par >= 4) this.rs.firCh++;
+    if (h.par >= 4 && !this.playoff) this.rs.firCh++;
     this.wind = { mph, ang, x: Math.cos(ang) * mph, y: Math.sin(ang) * mph };
+    sfx.setWind(mph);
     this.strokes = 0;
     this.ball = newBall(h.tee.x, h.tee.y);
     this.shotFrom = { ...h.tee };
     this.lastSwingFrom = { ...h.tee };
     this.blocked = false;
     this.reachedGreen = false;
+    this.powerShot = false;
+    this.rivalNote = '';
+    this.reaction = null;
     this.toasts = [];
     this.fx = [];
     this.trail = [];
@@ -321,6 +413,17 @@ export class Game {
   private setState(s: State): void {
     this.state = s;
     this.stateT = 0;
+    if (s === 'title' || s === 'create') {
+      sfx.setMusicTheme('title');
+      sfx.setMusicDuck(false);
+    } else if (s === 'card') {
+      sfx.setMusicTheme('card');
+      sfx.setMusicDuck(false);
+    } else {
+      sfx.setMusicTheme('course');
+      const duck = s === 'meter' || (s === 'aim' && !!this.club?.putter);
+      sfx.setMusicDuck(duck);
+    }
   }
 
   private lieCapFor(clubIdx: number, lie: number): number {
@@ -334,7 +437,8 @@ export class Game {
     const c = CLUBS[clubIdx];
     if (c.putter) return PUTT_MAX;
     if (c.chip) return c.carry * this.lieCapFor(clubIdx, lie);
-    return c.carry * this.mods.powerMult * this.lieCapFor(clubIdx, lie);
+    const pwr = this.powerShot && clubIdx === this.clubIdx ? 1.12 : 1;
+    return c.carry * this.mods.powerMult * this.lieCapFor(clubIdx, lie) * pwr;
   }
 
   private fullCarry(): number {
@@ -347,6 +451,7 @@ export class Game {
     this.shotFrom = { x: this.ball.x, y: this.ball.y };
     this.mapView = false;
     this.spin = SPIN.NONE;
+    this.powerShot = false;
     this.hitT = -10;
     this.trail = [];
     this.autoClub();
@@ -354,7 +459,7 @@ export class Game {
     this.computePreview();
     if (!this.club.putter && this.landing?.tree) this.escapeAim();
     this.camT.z = this.zoomForClub();
-    if (this.club.putter) this.spawnParticles(); else this.particles = [];
+    if (this.club.putter || (this.club.chip && dist(this.ball, this.pin) < 60)) this.spawnParticles(); else this.particles = [];
     this.blocked = !this.club.putter && !this.mini && this.isBlocked(this.ball.x, this.ball.y, this.lie);
     if (this.strokes === 0 && !this.mini && this.wind.mph >= 10 && Math.random() < 0.6) this.say('CADDIE', this.wind.mph >= 12 ? "WIND'S HOWLING. CLUB UP." : "WIND'S UP. AIM OFF IT.");
     if (this.blocked) this.toast('BLOCKED! TAP DROP FOR +1', '#ffa300', 2.4, 1, 62);
@@ -387,23 +492,36 @@ export class Game {
     this.clubIdx = pick;
   }
 
-  /** Simulates a full-power, no-wind shot and returns where it first comes down (or hits a tree). */
+  /** Simulates a full-power, no-wind shot and returns where it first comes down (or hits a tree), plus optional roll-out points. */
   private simShot(x: number, y: number, clubIdx: number, aim: number, lie: number, spin: number, keepPts: boolean) {
     const pts: { x: number; y: number; z: number }[] = [];
+    const rollPts: Pt[] = [];
     const club = CLUBS[clubIdx];
-    if (club.putter) return { pts, landing: null };
+    if (club.putter) return { pts, rollPts, landing: null };
     const b = newBall(x, y);
     const m = this.mods;
     launch(b, { aim, carry: this.fullCarryFor(clubIdx, lie), club, spin, err: 0, shapeCurve: m.shapeCurve, spinMult: m.spinMult, hand: this.hand });
+    let landing: (Pt & { tree: boolean }) | null = null;
     for (let i = 0; i < 2000; i++) {
       const e = step(b, 1 / 60, this.terrain, { x: 0, y: 0 }, null, () => 0.5);
       if (keepPts && i % 2 === 0) pts.push({ x: b.x, y: b.y, z: b.z });
-      if (e === 'tree') return { pts, landing: { x: b.x, y: b.y, tree: true } };
+      if (e === 'tree') return { pts, rollPts, landing: { x: b.x, y: b.y, tree: true } };
       if (e === 'bounce' || e === 'water' || e === 'ob' || e === 'stop' || b.phase !== 'air') {
-        return { pts, landing: { x: b.x, y: b.y, tree: false } };
+        landing = { x: b.x, y: b.y, tree: false };
+        if (keepPts && e === 'bounce') {
+          for (let j = 0; j < 140; j++) {
+            const er = step(b, 1 / 60, this.terrain, { x: 0, y: 0 }, null, () => 0.5);
+            if (j % 4 === 0) rollPts.push({ x: b.x, y: b.y });
+            if (er === 'stop' || er === 'water' || er === 'ob' || er === 'tree') {
+              rollPts.push({ x: b.x, y: b.y });
+              break;
+            }
+          }
+        }
+        return { pts, rollPts, landing };
       }
     }
-    return { pts, landing: null };
+    return { pts, rollPts, landing };
   }
 
   /** When the suggested shot hits a tree, look for the best club + angle that gets out cleanly. */
@@ -521,6 +639,7 @@ export class Game {
   private computePreview(ghostNow = true): void {
     const r = this.simShot(this.ball.x, this.ball.y, this.clubIdx, this.aim, this.lie, this.club.putter ? 0 : this.spin, true);
     this.preview = r.pts;
+    this.rollPreview = r.rollPts;
     this.landing = r.landing;
     if (!this.club.chip) this.chipGhost = 0;
     else if (ghostNow) { this.chipGhost = this.solveChipPower(); this.chipDirty = false; }
@@ -565,7 +684,7 @@ export class Game {
 
   private spawnParticles(): void {
     this.particles = [];
-    for (let i = 0; i < 90; i++) this.particles.push(this.newParticle(true));
+    for (let i = 0; i < 110; i++) this.particles.push(this.newParticle(true));
   }
 
   private newParticle(randomAge: boolean): Particle {
@@ -585,7 +704,42 @@ export class Game {
 
   onPointerDown(x: number, y: number): void {
     if (this.overlay === 'help') return this.closeHelp();
-    if (this.overlay === 'card' || this.overlay === 'stats') { this.overlay = null; sfx.select(); return; }
+    if (this.overlay === 'card') { this.overlay = null; sfx.select(); return; }
+    if (this.overlay === 'stats') {
+      if (inR(STATS_BTN.overview, x, y)) { this.statsTab = 'overview'; sfx.select(); return; }
+      if (inR(STATS_BTN.courses, x, y)) { this.statsTab = 'courses'; sfx.select(); return; }
+      if (this.statsTab === 'courses') {
+        const pages = Math.ceil(COURSES.filter((k) => k.id !== 'practice').length / 10);
+        if (inR(STATS_BTN.prev, x, y)) { this.statsPage = (this.statsPage + pages - 1) % pages; sfx.select(); return; }
+        if (inR(STATS_BTN.next, x, y)) { this.statsPage = (this.statsPage + 1) % pages; sfx.select(); return; }
+      }
+      if (inR(STATS_BTN.close, x, y) || x < 8 || x > 312 || y < 10 || y > 170) { this.overlay = null; sfx.select(); return; }
+      return;
+    }
+    if (this.overlay === 'courses') {
+      const perPage = 12;
+      const pages = Math.ceil(COURSES.length / perPage);
+      if (inR(COURSES_BTN.prev, x, y)) { this.coursesPage = (this.coursesPage + pages - 1) % pages; sfx.select(); return; }
+      if (inR(COURSES_BTN.next, x, y)) { this.coursesPage = (this.coursesPage + 1) % pages; sfx.select(); return; }
+      if (inR(COURSES_BTN.close, x, y) || x < 6 || x > 314 || y < 8 || y > 172) { this.overlay = null; sfx.select(); return; }
+      const start = this.coursesPage * perPage;
+      for (let slot = 0; slot < perPage; slot++) {
+        const ci = start + slot;
+        if (ci >= COURSES.length) break;
+        const col = slot < 6 ? 0 : 1;
+        const row = slot % 6;
+        const rx = col === 0 ? 10 : 162;
+        const ry = 30 + row * 20;
+        if (x >= rx && x < rx + 148 && y >= ry && y < ry + 18) {
+          this.courseIdx = ci;
+          this.titleCam = 0;
+          this.overlay = null;
+          sfx.select();
+          return;
+        }
+      }
+      return;
+    }
     if (this.overlay === 'minis') {
       for (const m of Object.keys(MINI_BTN) as Mini[]) if (inR(MINI_BTN[m], x, y)) { this.overlay = null; return this.startMini(m); }
       this.overlay = null; sfx.select(); return;
@@ -605,6 +759,7 @@ export class Game {
     }
     if (this.overlay === 'menu') {
       if (inR(MENU_BTN.resume, x, y)) { this.overlay = null; sfx.select(); }
+      else if (this.replay.lastClip && inR(MENU_BTN.replay, x, y)) { sfx.select(); this.openReplay(this.replay.lastClip); }
       else if (inR(MENU_BTN.help, x, y)) { this.helpReturn = 'menu'; this.overlay = 'help'; sfx.select(); }
       else if (inR(MENU_BTN.quit, x, y)) { this.overlay = null; this.setState('title'); sfx.select(); }
       return;
@@ -615,17 +770,21 @@ export class Game {
         if (inR(TITLE_BTN.next, x, y)) return this.cycleGolfer(1);
         if (inR(TITLE_BTN.coursePrev, x, y)) return this.cycleCourse(-1);
         if (inR(TITLE_BTN.courseNext, x, y)) return this.cycleCourse(1);
+        if (inR(TITLE_BTN.coursePick, x, y)) { this.coursesPage = Math.floor(this.courseIdx / 12); this.overlay = 'courses'; sfx.select(); return; }
         if (inR(TITLE_BTN.mode, x, y)) return this.toggleMode();
         if (inR(TITLE_BTN.help, x, y)) { this.helpReturn = null; this.overlay = 'help'; sfx.select(); return; }
         if (inR(TITLE_BTN.scores, x, y)) { this.daily = false; this.openScores(); sfx.select(); return; }
-        if (inR(TITLE_BTN.stats, x, y)) { this.overlay = 'stats'; sfx.select(); return; }
-        if (inR(TITLE_BTN.minis, x, y)) { this.overlay = 'minis'; sfx.select(); return; }
+        if (inR(TITLE_BTN.stats, x, y)) { this.statsTab = 'overview'; this.overlay = 'stats'; sfx.select(); return; }
+        if (inR(TITLE_BTN.minis, x, y)) { if (this.onNewCard) return this.openCreator(-1); this.overlay = 'minis'; sfx.select(); return; }
         if (inR(TITLE_BTN.daily, x, y)) { if (this.onNewCard) return this.openCreator(-1); sfx.select(); return this.startDaily(); }
-        if (this.onNewCard && inR(TITLE_BTN.minis, x, y)) return this.openCreator(-1);
         if (this.golfer.custom && !this.onNewCard && inR(TITLE_BTN.edit, x, y)) return this.openCreator(this.golferIdx);
-        if (this.onNewCard) return this.openCreator(-1);
-        this.daily = false;
-        return this.startRound();
+        if (inR(TITLE_BTN.play, x, y)) {
+          if (this.onNewCard) return this.openCreator(-1);
+          this.daily = false;
+          return this.startRound();
+        }
+        if (this.onNewCard && x >= 84 && x < 236 && y >= 54 && y < 120) return this.openCreator(-1);
+        return;
       case 'create':
         return this.createTap(x, y);
       case 'intro':
@@ -638,23 +797,33 @@ export class Game {
         if (inR(BTN.spin, x, y)) return this.cycleSpin();
         if (inR(BTN.map, x, y)) return this.toggleMap();
         if (inR(BTN.sound, x, y)) { sfx.cycleSound(); return; }
+        if (this.canPowerShot() && inR(BTN.power, x, y)) return this.togglePower();
         if (inR(BTN.menu, x, y)) { this.overlay = 'menu'; sfx.select(); return; }
-        if (inR(BTN.card, x, y) && !this.mini) { this.overlay = 'card'; sfx.select(); return; }
+        if (inR(BTN.card, x, y) && !this.mini && !this.playoff) { this.overlay = 'card'; sfx.select(); return; }
         if (this.blocked && inR(BTN.drop, x, y)) return this.takeDrop();
         if (y < 150) this.drag = { sx: x, sy: y, lx: x, moved: 0, t0: this.t };
         return;
       case 'meter':
+        if (this.meter.phase === 1 && inR(BTN.cancel, x, y)) return this.cancelSwing();
         return this.meterTap();
       case 'holed':
-        if (this.stateT > 1.0) this.nextHole();
+        if (this.stateT > 1.0) {
+          if (this.replay.lastClip && inR(HOLED_BTN.replay, x, y)) { sfx.select(); this.openReplay(this.replay.lastClip); return; }
+          this.nextHole();
+        }
         return;
-      case 'card':
+      case 'card': {
         if (this.stateT < 0.6) return;
+        const playoffAvail = !this.mini && this.canPlayoff();
+        if (playoffAvail && inR(CARD_BTN.playoff, x, y)) { sfx.select(); return this.startPlayoff(); }
+        const replayBtn = playoffAvail ? CARD_BTN.replay : CARD_BTN.replayCenter;
+        if (this.replay.bestClip && inR(replayBtn, x, y)) { sfx.select(); this.openReplay(this.replay.bestClip); return; }
         if (inR(CARD_BTN.share, x, y) && !this.mini) { sfx.select(); void this.shareCard(); return; }
         if (inR(CARD_BTN.again, x, y)) { sfx.select(); if (this.mini) this.startMini(this.mini); else this.startRound(); return; }
         if (inR(CARD_BTN.title, x, y)) { sfx.select(); this.setState('title'); return; }
         if (inR(CARD_BTN.scores, x, y)) { sfx.select(); this.openScores(); return; }
         return;
+      }
     }
   }
 
@@ -687,7 +856,25 @@ export class Game {
   onKeyDown(code: string): void {
     this.keys.add(code);
     if (this.overlay === 'help') { this.closeHelp(); return; }
-    if (this.overlay === 'card' || this.overlay === 'stats') { this.overlay = null; return; }
+    if (this.overlay === 'card') { this.overlay = null; return; }
+    if (this.overlay === 'stats') {
+      if (code === 'Tab') { this.statsTab = this.statsTab === 'overview' ? 'courses' : 'overview'; sfx.select(); }
+      else if ((code === 'ArrowLeft' || code === 'ArrowRight') && this.statsTab === 'courses') {
+        const pages = Math.ceil(COURSES.filter((k) => k.id !== 'practice').length / 10);
+        this.statsPage = (this.statsPage + (code === 'ArrowRight' ? 1 : pages - 1)) % pages;
+        sfx.select();
+      } else if (code === 'ArrowLeft' || code === 'ArrowRight') {
+        this.statsTab = this.statsTab === 'overview' ? 'courses' : 'overview'; sfx.select();
+      } else this.overlay = null;
+      return;
+    }
+    if (this.overlay === 'courses') {
+      const pages = Math.ceil(COURSES.length / 12);
+      if (code === 'ArrowLeft') { this.coursesPage = (this.coursesPage + pages - 1) % pages; sfx.select(); }
+      else if (code === 'ArrowRight') { this.coursesPage = (this.coursesPage + 1) % pages; sfx.select(); }
+      else if (code === 'Escape') { this.overlay = null; sfx.select(); }
+      return;
+    }
     if (this.overlay === 'minis') {
       const map: Record<string, Mini> = { Digit1: 'ctp', Digit2: 'drive', Digit3: 'putt' };
       this.overlay = null;
@@ -703,7 +890,7 @@ export class Game {
       return;
     }
     if (code === 'KeyT' && (this.state === 'title' || this.state === 'card')) { this.openScores(); return; }
-    if (code === 'KeyC' && (this.state === 'aim' || this.state === 'intro' || this.state === 'holed') && this.opponents.length) { this.overlay = 'card'; return; }
+    if (code === 'KeyC' && (this.state === 'aim' || this.state === 'intro' || this.state === 'holed') && this.opponents.length && !this.playoff) { this.overlay = 'card'; return; }
     if (this.overlay === 'menu') {
       if (code === 'Escape' || code === 'Space' || code === 'Enter') this.overlay = null;
       else if (code === 'KeyQ') { this.overlay = null; this.setState('title'); }
@@ -719,10 +906,11 @@ export class Game {
         else if (code === 'ArrowRight') this.cycleGolfer(1);
         else if (code === 'ArrowUp') this.cycleCourse(-1);
         else if (code === 'ArrowDown') this.cycleCourse(1);
+        else if (code === 'KeyC') { this.coursesPage = Math.floor(this.courseIdx / 12); this.overlay = 'courses'; sfx.select(); }
         else if (code === 'KeyP') this.toggleMode();
         else if (code === 'KeyN') sfx.cycleSound();
         else if (code === 'KeyD' && !this.onNewCard) this.startDaily();
-        else if (code === 'KeyI') this.overlay = 'stats';
+        else if (code === 'KeyI') { this.statsTab = 'overview'; this.overlay = 'stats'; }
         else if (code === 'KeyG' && !this.onNewCard) this.overlay = 'minis';
         else if (code === 'KeyE' && this.golfer.custom && !this.onNewCard) this.openCreator(this.golferIdx);
         else if (go && this.onNewCard) this.openCreator(-1);
@@ -739,19 +927,24 @@ export class Game {
         else if (code === 'ArrowUp') this.changeClub(-1);
         else if (code === 'ArrowDown') this.changeClub(1);
         else if (code === 'KeyS' || code === 'KeyX') this.cycleSpin();
+        else if ((code === 'KeyF' || code === 'ShiftLeft' || code === 'ShiftRight') && this.canPowerShot()) this.togglePower();
         else if (code === 'KeyM' || code === 'Tab') this.toggleMap();
         else if (code === 'KeyN') sfx.cycleSound();
         else if (code === 'KeyD' && this.blocked) this.takeDrop();
         return;
       case 'meter':
-        if (go) this.meterTap();
+        if ((code === 'Escape' || code === 'Backspace') && this.meter.phase === 1) this.cancelSwing();
+        else if (go) this.meterTap();
         return;
       case 'holed':
-        if (go && this.stateT > 1.0) this.nextHole();
+        if (code === 'KeyR' && this.stateT > 1.0 && this.replay.lastClip) this.openReplay(this.replay.lastClip);
+        else if (go && this.stateT > 1.0) this.nextHole();
         return;
       case 'card':
         if (this.stateT < 0.6) return;
-        if (code === 'KeyS' && !this.mini) void this.shareCard();
+        if (code === 'KeyR' && this.replay.bestClip) this.openReplay(this.replay.bestClip);
+        else if (code === 'KeyP' && !this.mini && this.canPlayoff()) this.startPlayoff();
+        else if (code === 'KeyS' && !this.mini) void this.shareCard();
         else if (go) { if (this.mini) this.startMini(this.mini); else this.startRound(); }
         else if (code === 'Escape') this.setState('title');
         return;
@@ -811,6 +1004,18 @@ export class Game {
     sfx.select();
   }
 
+  private canPowerShot(): boolean {
+    return !this.club.putter && !this.club.chip && (this.powerLeft > 0 || this.powerShot);
+  }
+
+  private togglePower(): void {
+    if (!this.canPowerShot()) return;
+    this.powerShot = !this.powerShot;
+    sfx.powerToggle(this.powerShot);
+    this.computePreview();
+    if (this.powerShot) this.toast('POWER SHOT (+12%)', '#ffa300', 1.0, 1, 66);
+  }
+
   private changeClub(d: number): void {
     const n = CLUBS.length;
     this.clubIdx = (this.clubIdx + d + n) % n;
@@ -818,7 +1023,11 @@ export class Game {
       // Driver only off the tee in this prototype
       this.clubIdx = (this.clubIdx + d + n) % n;
     }
-    if (this.club.putter) { this.spin = 0; this.spawnParticles(); } else this.particles = [];
+    if (this.club.putter || this.club.chip) this.powerShot = false;
+    if (this.club.putter) { this.spin = 0; this.spawnParticles(); }
+    else if (this.club.chip && dist(this.ball, this.pin) < 60) this.spawnParticles();
+    else this.particles = [];
+    sfx.setMusicDuck(!!this.club.putter);
     this.camT.z = this.zoomForClub();
     this.computePreview();
     sfx.select();
@@ -839,8 +1048,16 @@ export class Game {
   private startSwing(): void {
     this.mapView = false;
     this.meter = { phase: 1, pos: 0, power: 0 };
+    this.meterTickStep = 0;
     this.setState('meter');
     sfx.tick();
+  }
+
+  private cancelSwing(): void {
+    if (this.state !== 'meter' || this.meter.phase !== 1) return;
+    this.meter = { phase: 0, pos: 0, power: 0 };
+    sfx.cancel();
+    this.setState('aim');
   }
 
   private meterTap(): void {
@@ -858,39 +1075,92 @@ export class Game {
 
   private hitBall(power: number, acc: number): void {
     const m = this.mods;
+    const isPower = this.powerShot && !this.club.putter && !this.club.chip;
+    const sweet = m.sweet * (isPower ? 0.72 : 1);
     let err = 0;
     let perfect = false;
     if (!this.club.putter) {
       const a = Math.abs(acc);
-      if (a <= m.sweet) perfect = true;
-      else err = Math.sign(acc) * Math.min(1, (a - m.sweet) / (-METER_LO - m.sweet)) * m.errScale;
+      if (a <= sweet) perfect = true;
+      else err = Math.sign(acc) * Math.min(1, (a - sweet) / (-METER_LO - sweet)) * m.errScale;
       const noise = (SURF[this.lie]?.noise ?? 0) * (1 - m.lieHelp);
       err += (Math.random() - 0.5) * 2 * noise;
     }
     this.meter.phase = 3;
     this.lastErr = err;
     this.lastPerfect = perfect;
+    this.lastPower = isPower;
+    if (isPower) this.powerLeft = Math.max(0, this.powerLeft - 1);
     this.strokes++;
-    if (this.club.putter) this.rs.putts++;
-    this.teePending = this.strokes === 1 && this.hole.par >= 4;
+    if (this.club.putter && !this.playoff) this.rs.putts++;
+    this.teePending = this.strokes === 1 && this.hole.par >= 4 && !this.playoff;
     this.teeClub = this.club.id;
     this.shotFrom = { x: this.ball.x, y: this.ball.y };
     this.lastSwingFrom = { ...this.shotFrom };
     launch(this.ball, this.shotParams(power, err));
+    this.replay.startShot(this.ctx, W, H);
+    this.powerShot = false;
     this.hitT = this.t;
     this.trail = [];
     this.particles = [];
     this.flightT = 0;
-    if (this.club.putter) sfx.putt(); else { sfx.hit(); vibrate(15); }
+
+    // Swing juice: club/surface-specific SFX, launch particles, hitstop & micro screen shake
+    if (this.club.putter) {
+      sfx.putt();
+    } else {
+      const hitKind: HitKind = this.lie === S.SAND ? 'sand'
+        : this.lie === S.DEEP ? 'rough'
+        : this.club.chip ? 'chip'
+        : (this.club.id === 'DR' || this.club.id === '3W') ? 'wood'
+        : 'iron';
+      sfx.swingHit(hitKind, perfect, isPower);
+      vibrate(perfect || isPower ? 24 : 14);
+      this.spawnLaunchFx(hitKind, perfect, isPower);
+      if (perfect || isPower) {
+        this.hitstopT = isPower ? 0.042 : 0.032;
+        this.shakeT = isPower ? 0.16 : 0.12;
+        this.shakeMag = isPower ? 1.8 : 1.2;
+      }
+    }
     if (!this.club.putter) {
       if (perfect) this.perfectFlash = this.t;
-      if (perfect && power > 0.97) this.toast('NICE SHOT!', '#ffec27', 1.2, 2, 48);
+      if (isPower && perfect) this.toast('POWER PURE!!', '#ffa300', 1.3, 2, 46);
+      else if (perfect && power > 0.97) this.toast('NICE SHOT!', '#ffec27', 1.2, 2, 48);
       else if (perfect) this.toast('PURE!', '#ffec27', 0.9, 1, 66);
       else if (err < -0.6) this.toast('HOOK!', '#ff8a8a', 1.0, 2, 48);
       else if (err > 0.6) this.toast('SLICE!', '#ff8a8a', 1.0, 2, 48);
       else if (Math.abs(err) > 0.2) this.toast(`${err < 0 ? 'PULLED' : 'PUSHED'} ${err * this.hand < 0 ? 'LEFT' : 'RIGHT'}`, '#ffb0a0', 0.9, 1, 66);
     }
     this.setState('flight');
+  }
+
+  private spawnLaunchFx(kind: HitKind, pure: boolean, power: boolean): void {
+    const x = this.shotFrom.x, y = this.shotFrom.y;
+    const dx = Math.cos(this.aim), dy = Math.sin(this.aim);
+    const spray = (n: number, cols: string[], spd: number, up: number) => {
+      for (let i = 0; i < n; i++) {
+        const a = this.aim + (Math.random() - 0.5) * 1.1;
+        const v = spd * (0.4 + Math.random() * 0.8);
+        this.fx.push({ x: x + dx * 1.5, y: y + dy * 1.5, z: 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.65, vz: up * (0.6 + Math.random() * 0.8), life: 0, max: 0.4 + Math.random() * 0.35, color: cols[i % cols.length], size: 1 });
+      }
+    };
+    if (kind === 'sand') spray(18, ['#f2dc9e', '#dfc580', '#fff2cc'], 16, 13);
+    else if (kind === 'rough') spray(11, ['#3f8a44', '#2c6a34', '#62ad58'], 12, 10);
+    else if (kind === 'wood') spray(7, ['#ffffff', '#ffec27', '#c8f29c'], 13, 8);
+    else spray(9, ['#6cc24a', '#4f9a4a', '#7c6244'], 11, 9);
+    if (pure || power) {
+      this.burst(x, y, power ? 14 : 9, power ? '#ffa300' : '#ffec27', power ? 14 : 10);
+    }
+  }
+
+  private trailColor(): string {
+    if (this.lastPower) return '#ffa300';
+    if (this.lastPerfect) return '#ffec27';
+    if (this.spin === SPIN.TOP) return '#ff9944';
+    if (this.spin === SPIN.BACK) return '#6ce5ff';
+    if (this.spin === SPIN.DRAW || this.spin === SPIN.FADE) return '#ff88d8';
+    return '#ffffff';
   }
 
   private updateFlight(dt: number): void {
@@ -903,12 +1173,18 @@ export class Game {
       if (!e) continue;
       if (this.critters.length) this.critterCheck(e);
       if (e === 'bounce' && this.ball.bounces === 1) {
-        sfx.land();
         const s = this.terrain.at(this.ball.x, this.ball.y);
+        sfx.land(s === S.SAND);
         const col = s === S.SAND ? '#ead49a' : s === S.GREEN ? '#b8f08a' : s === S.FAIRWAY ? '#9ed86a' : '#5fa04a';
-        this.burst(this.ball.x, this.ball.y, s === S.SAND ? 14 : 7, col, s === S.SAND ? 9 : 5);
+        this.burst(this.ball.x, this.ball.y, s === S.SAND ? 16 : 8, col, s === S.SAND ? 10 : 6);
       }
-      if (e === 'tree') { sfx.tree(); this.toast('TIMBER!', '#ffa300', 0.9, 1, 66); }
+      if (e === 'tree') {
+        sfx.tree();
+        this.shakeT = 0.16; this.shakeMag = 2.0;
+        this.burst(this.ball.x, this.ball.y, 12, '#d8662a', 9);
+        this.burst(this.ball.x, this.ball.y, 8, '#3f8a44', 7);
+        this.toast('TIMBER!', '#ffa300', 0.9, 1, 66);
+      }
       if (e === 'lip') { sfx.lip(); this.toast('LIP OUT!', '#fff1e8', 1.0, 2, 48); }
       if (e === 'water') return this.penalty('water');
       if (e === 'ob') return this.penalty('ob');
@@ -918,8 +1194,12 @@ export class Game {
     if (this.flightT > 25) this.onStop();
     const b = this.ball;
     if (b.phase === 'air' || Math.hypot(b.vx, b.vy) > 3) {
-      this.trail.push({ x: b.x, y: b.y, z: b.z });
-      if (this.trail.length > 16) this.trail.shift();
+      const col = this.trailColor();
+      this.trail.push({ x: b.x, y: b.y, z: b.z, color: col });
+      if (this.trail.length > 20) this.trail.shift();
+      if (b.phase === 'air' && (this.lastPerfect || this.lastPower) && Math.random() < 0.45) {
+        this.fx.push({ x: b.x, y: b.y, z: b.z, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, vz: 1 + Math.random() * 2, life: 0, max: 0.28, color: this.lastPower ? '#ffa300' : '#ffec27', size: 1 });
+      }
     } else if (this.trail.length) this.trail.shift();
     this.camT.x = b.x + b.vx * 0.3;
     this.camT.y = b.y + b.vy * 0.3 - b.z * LIFT * 0.5;
@@ -950,18 +1230,36 @@ export class Game {
     }
     if (lie === S.GREEN && !this.reachedGreen) {
       this.reachedGreen = true;
-      this.toast('ON THE GREEN', '#9cf27a', 1.1, 1, 62);
-    } else if (lie === S.SAND) this.toast('BUNKER', '#ead49a', 1.1, 1, 62);
-    if (!this.club.putter) {
-      const yds = Math.round(dist(this.ball, this.lastSwingFrom));
-      if (yds >= 3) this.toast(`${yds} YDS`, '#fff1e8', 1.2, 1, 72);
+      const pinD = dist(this.ball, this.pin);
+      if (pinD < 3.5 && !this.club.putter) {
+        sfx.crowdCheer(false);
+        this.reaction = { kind: 'good', t: 1.4 };
+        this.toast('STUFFED IT!', '#ffec27', 1.2, 2, 48);
+      } else {
+        this.toast('ON THE GREEN', '#9cf27a', 1.1, 1, 62);
+      }
+    } else if (lie === S.SAND) {
+      this.reaction = { kind: 'bad', t: 1.0 };
+      this.toast('BUNKER', '#ead49a', 1.1, 1, 62);
     }
+    const shotYds = Math.round(dist(this.ball, this.lastSwingFrom));
+    if (!this.club.putter) {
+      if (shotYds >= 3) this.toast(`${shotYds} YDS`, '#fff1e8', 1.2, 1, 72);
+    }
+    const holeNum = this.holeIdx + (this.course.first ?? 1);
+    const pinD = dist(this.ball, this.pin);
+    const prio = !this.club.putter && lie === S.GREEN && pinD < 3.5 ? 25 : shotYds >= 250 ? 20 : 10;
+    const clipLabel = `${this.golfer.name} - Hole ${holeNum} at ${this.course.name} (${this.club.putter ? 'Putt' : `${shotYds} yards`})`;
     this.trail = [];
-    this.wait(0.7, () => this.prepareShot());
+    this.wait(0.7, () => {
+      this.replay.finishShot(W, H, clipLabel, prio);
+      this.prepareShot();
+    });
   }
 
   private penalty(kind: 'water' | 'ob'): void {
     if (this.mini) { this.ball.phase = 'stop'; if (kind === 'water') { sfx.splash(); this.burst(this.ball.x, this.ball.y, 18, '#bfe4ff', 12); } return this.miniShotDone(kind); }
+    this.reaction = { kind: 'bad', t: 1.4 };
     if (Math.random() < (this.golfer.talk ?? 0.35) + 0.2) this.say(this.golfer.name, this.pickLine(false));
     this.teePending = false;
     this.strokes++;
@@ -976,7 +1274,10 @@ export class Game {
       this.toast('OUT OF BOUNDS', '#fff1e8', 1.6, 2, 42);
     }
     this.toast('+1 STROKE', '#ff8a8a', 1.6, 1, 62);
+    const holeNum = this.holeIdx + (this.course.first ?? 1);
+    const clipLabel = `${this.golfer.name} - ${kind === 'water' ? 'Splash!' : 'Out of Bounds'} on Hole ${holeNum} at ${this.course.name}`;
     this.wait(1.5, () => {
+      this.replay.finishShot(W, H, clipLabel, 15);
       if (kind === 'water') {
         // Drop at the last dry spot, pulled back toward where the shot came from until dry.
         let x = this.ball.lastDryX, y = this.ball.lastDryY;
@@ -1009,28 +1310,112 @@ export class Game {
     vibrate(40);
     const putt = this.club.putter;
     const off = this.lie !== S.GREEN;
-    if (!this.girDone) { this.girDone = true; if (this.strokes - 1 <= this.hole.par - 2) this.rs.gir++; }
-    if (!putt) this.rs.chipIns++;
+    if (!this.girDone && !this.playoff) { this.girDone = true; if (this.strokes - 1 <= this.hole.par - 2) this.rs.gir++; }
+    if (!putt && !this.playoff) this.rs.chipIns++;
+    if (!putt) sfx.crowdCheer(true);
+    if (this.strokes === 1) { this.shakeT = 0.26; this.shakeMag = 2.2; }
     const label = this.strokes === 1 ? 'HOLE IN ONE!!' : putt ? (off ? 'IN FROM THE FRINGE!' : 'IN THE HOLE!') : this.club.chip ? 'CHIP-IN!' : 'HOLED OUT!';
     this.toast(label, putt ? '#fff1e8' : '#ffec27', 1.2, 2, 48);
+    this.burst(this.pin.x, this.pin.y, 12, '#ffec27', 8);
     this.sinking = true;
+    this.sinkT = 0;
+    this.flagWobbleT = 0.55;
+    this.reaction = { kind: 'good', t: 1.4 };
     const score = this.strokes;
-    this.wait(1.0, () => { this.sinking = false; this.finishHole(score); });
+    const diff = score - this.hole.par;
+    const holeNum = this.holeIdx + (this.course.first ?? 1);
+    const clipPrio = score === 1 ? 100 : diff <= -3 ? 90 : diff <= -2 ? 80 : !putt ? 75 : diff === -1 ? 60 : 40;
+    const clipTitle = score === 1 ? 'Hole in One!!' : !putt ? (this.club.chip ? 'Chip-In!' : 'Holed Out!') : diff <= -2 ? 'Eagle!' : diff === -1 ? 'Birdie!' : diff === 0 ? 'Par' : 'In the Hole!';
+    const clipLabel = `${this.golfer.name}: ${clipTitle} on Hole ${holeNum} at ${this.course.name}`;
+    this.wait(1.0, () => {
+      this.replay.finishShot(W, H, clipLabel, clipPrio);
+      this.sinking = false;
+      this.finishHole(score);
+    });
+  }
+
+  private openReplay(clip: ReplayClip): void {
+    try {
+      const blob = encodeReplayGif(clip);
+      const safe = clip.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36);
+      shareReplayGif(blob, `${clip.label} — hvgolf.thedeichlers.com`, `hvgolf-${safe || 'replay'}.gif`);
+    } catch {
+      this.toast('REPLAY FAILED', '#ff8a8a', 1.4, 1, 66);
+    }
   }
 
   private finishHole(score: number): void {
+    if (this.playoff) {
+      const oppScores = this.opponents.map((o) => ({ name: o.g.name, score: this.simScore(o.g, this.hole) }));
+      const bestOpp = Math.min(...oppScores.map((o) => o.score));
+      const beaters = oppScores.filter((o) => o.score < score);
+      if (score < bestOpp) {
+        this.playoffWinner = this.golfer.name;
+        this.rivalNote = `YOU BEAT ${oppScores.map((o) => `${o.name} (${o.score})`).join(', ')}!`;
+        for (let i = 0; i < 6; i++) setTimeout(() => this.confetti(), i * 160);
+        setTimeout(() => sfx.fanfare('win'), 220);
+      } else if (beaters.length) {
+        this.playoffWinner = beaters[0].name;
+        this.rivalNote = `${beaters[0].name} WINS PLAYOFF (${beaters[0].score} VS ${score})`;
+        setTimeout(() => sfx.fanfare('bogey'), 220);
+      } else {
+        this.rivalNote = `ALL SQUARE (${score}) - ANOTHER PLAYOFF HOLE!`;
+        setTimeout(() => sfx.fanfare('par'), 220);
+      }
+      this.toasts = [];
+      this.setState('holed');
+      return;
+    }
+
+    const prevLeader = this.holeIdx > 0 && this.opponents.length ? this.standings()[0]?.name : null;
     this.scores[this.holeIdx] = score;
-    for (const o of this.opponents) o.scores[this.holeIdx] = this.simScore(o.g, this.hole);
+    const rivalHighlights: string[] = [];
+    for (const o of this.opponents) {
+      const os = this.simScore(o.g, this.hole);
+      o.scores[this.holeIdx] = os;
+      if (os <= this.hole.par - 2) rivalHighlights.push(`${o.g.name} EAGLED #${this.holeIdx + (this.course.first ?? 1)}!`);
+      else if (os === this.hole.par - 1) rivalHighlights.push(`${o.g.name} BIRDIES #${this.holeIdx + (this.course.first ?? 1)}`);
+    }
+    const nowLeader = this.opponents.length ? this.standings()[0] : null;
+    if (nowLeader && !nowLeader.you && prevLeader && nowLeader.name !== prevLeader) {
+      this.rivalNote = `${nowLeader.name} TAKES THE LEAD (${this.toParText(nowLeader.toPar)})!`;
+    } else if (rivalHighlights.length) {
+      this.rivalNote = rivalHighlights[0];
+    } else {
+      this.rivalNote = '';
+    }
+
     const diff = score - this.hole.par;
     if (diff < 0) {
-      for (let i = 0; i < 4; i++) setTimeout(() => this.confetti(), i * 180);
+      for (let i = 0; i < (diff <= -2 ? 6 : 4); i++) setTimeout(() => this.confetti(), i * 170);
     }
-    setTimeout(() => sfx.jingle(diff <= 0), 250);
+    const fanfare = score === 1 ? 'ace' : diff <= -2 ? 'eagle' : diff === -1 ? 'birdie' : diff === 0 ? 'par' : 'bogey';
+    setTimeout(() => sfx.fanfare(fanfare), 240);
     this.toasts = [];
     this.setState('holed');
   }
 
+  private canPlayoff(): boolean {
+    if (this.mini || this.playoffWinner) return false;
+    const f = this.finalSummary();
+    return f.won && f.me.tied && this.opponents.length > 0;
+  }
+
   private nextHole(): void {
+    if (this.playoff) {
+      if (this.playoffWinner) {
+        this.playoff = false;
+        this.setState('card');
+        if (this.playoffWinner === this.golfer.name) {
+          sfx.fanfare('win');
+          for (let i = 0; i < 6; i++) setTimeout(() => this.confetti(), i * 200);
+        }
+        return;
+      }
+      this.playoffHole++;
+      this.startHole((this.playoffHole - 1) % this.course.holes.length);
+      return;
+    }
     if (this.holeIdx + 1 < this.course.holes.length) this.startHole(this.holeIdx + 1);
     else {
       const total = this.scores.reduce<number>((a, v) => a + (v ?? 0), 0);
@@ -1042,7 +1427,7 @@ export class Game {
       this.postOnline(this.boardKey, entry);
       this.saveCareer(entry);
       this.setState('card');
-      sfx.jingle(true);
+      sfx.fanfare(this.standings()[0].you ? 'win' : 'par');
       if (this.standings()[0].you) for (let i = 0; i < 6; i++) setTimeout(() => this.confetti(), i * 200);
     }
   }
@@ -1067,39 +1452,121 @@ export class Game {
 
   private statsLine(): string {
     const r = this.rs, n = this.course.holes.length;
-    return `FAIRWAYS ${r.fir}/${r.firCh}   GREENS ${r.gir}/${n}   PUTTS ${r.putts}${r.longDrive ? `   LONG DRIVE ${r.longDrive}Y` : ''}`;
+    return `FAIRWAYS ${r.fir}/${r.firCh}   GREENS ${r.gir}/${n}   PUTTS ${r.putts}${r.longDrive ? `   LONG DRIVE ${r.longDrive} YARDS` : ''}`;
   }
 
   private renderStats(): void {
     const ctx = this.ctx;
     const c = loadCareer();
-    this.panel(30, 12, 260, 156);
-    drawText(ctx, 'CAREER STATS', W / 2, 17, '#ffec27', 2, 'center');
-    const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '-');
-    const avg = c.rounds ? c.toPar / c.rounds : 0;
-    const best = (id: string) => { const t = localTop(id)[0]; return t ? `${t.score} (${this.toParText(t.toPar)}) ${t.golfer}` : '-'; };
-    const rows: [string, string][] = [
-      ['ROUNDS PLAYED', `${c.rounds}`],
-      ['WINS', `${c.wins}  (${pct(c.wins, c.rounds)})`],
-      ['DAILY CHALLENGES', `${c.dailies}`],
-      ['AVG SCORE VS PAR', c.rounds ? `${avg > 0 ? '+' : ''}${avg.toFixed(1)}` : '-'],
-      ['HOLES IN ONE', `${c.aces}`],
-      ['EAGLES', `${c.eagles}`],
-      ['BIRDIES', `${c.birdies}`],
-      ['PARS / BOGEYS+', `${c.pars} / ${c.bogeys}`],
-      ['CHIP-INS + HOLE-OUTS', `${c.chipIns}`],
-      ['FAIRWAYS HIT', pct(c.fir, c.firCh)],
-      ['GREENS IN REGULATION', pct(c.gir, c.holes)],
-      ['PUTTS PER ROUND', c.rounds ? (c.putts / c.rounds).toFixed(1) : '-'],
-      ['LONGEST DRIVE', c.longDrive ? `${c.longDrive} YDS` : '-'],
-      ...COURSES.filter((k) => k.id !== 'practice').map((k) => [`BEST: ${k.short}`, best(k.id)] as [string, string]),
-    ];
-    rows.forEach(([k, v], i) => {
-      const yy = 34 + i * 9;
-      drawText(ctx, k, 42, yy, '#8b9bb4');
-      drawText(ctx, v, 278, yy, '#fff1e8', 1, 'right');
-    });
-    if (Math.floor(this.t * 2) % 2 === 0) drawText(ctx, 'TAP TO CLOSE', W / 2, 160, '#ffec27', 1, 'center');
+    this.panel(8, 10, 304, 160);
+    drawText(ctx, 'CAREER STATS', W / 2, 14, '#ffec27', 2, 'center');
+    this.button(STATS_BTN.overview, 'OVERVIEW', this.statsTab === 'overview' ? '#008751' : '#1d2b53');
+    this.button(STATS_BTN.courses, 'COURSE BESTS', this.statsTab === 'courses' ? '#008751' : '#1d2b53');
+    if (this.statsTab === 'overview') {
+      const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '-');
+      const avg = c.rounds ? c.toPar / c.rounds : 0;
+      const rows: [string, string][] = [
+        ['ROUNDS PLAYED', `${c.rounds}`],
+        ['WINS', `${c.wins}  (${pct(c.wins, c.rounds)})`],
+        ['DAILY CHALLENGES', `${c.dailies}`],
+        ['AVERAGE VS PAR', c.rounds ? `${avg > 0 ? '+' : ''}${avg.toFixed(1)}` : '-'],
+        ['HOLES IN ONE / EAGLES', `${c.aces} / ${c.eagles}`],
+        ['BIRDIES', `${c.birdies}`],
+        ['PARS / BOGEYS+', `${c.pars} / ${c.bogeys}`],
+        ['CHIP-INS + HOLE-OUTS', `${c.chipIns}`],
+        ['FAIRWAYS HIT', pct(c.fir, c.firCh)],
+        ['GREENS IN REGULATION', pct(c.gir, c.holes)],
+        ['PUTTS PER ROUND', c.rounds ? (c.putts / c.rounds).toFixed(1) : '-'],
+        ['LONGEST DRIVE', c.longDrive ? `${c.longDrive} YARDS` : '-'],
+      ];
+      rows.forEach(([k, v], i) => {
+        const yy = 44 + i * 9;
+        drawText(ctx, k, 20, yy, '#8b9bb4');
+        drawText(ctx, v, 300, yy, '#fff1e8', 1, 'right');
+      });
+    } else {
+      const real = COURSES.filter((k) => k.id !== 'practice');
+      const perPage = 10;
+      const pages = Math.ceil(real.length / perPage);
+      const start = this.statsPage * perPage;
+      drawText(ctx, `PAGE ${this.statsPage + 1}/${pages}`, 304, 16, '#8b9bb4', 1, 'right');
+      for (let i = 0; i < perPage; i++) {
+        const k = real[start + i];
+        if (!k) break;
+        const yy = 44 + i * 10;
+        if (i % 2 === 1) { ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fillRect(14, yy - 2, 292, 9); }
+        const t = localTop(k.id)[0];
+        drawText(ctx, k.name, 16, yy, '#fff1e8');
+        if (t) {
+          const val = `${t.score} (${this.toParText(t.toPar)})  ${t.golfer}`;
+          drawText(ctx, val, 304, yy, t.toPar < 0 ? '#9cf27a' : '#ffec27', 1, 'right');
+        } else {
+          drawText(ctx, 'NO ROUNDS YET', 304, yy, '#5f6b8b', 1, 'right');
+        }
+      }
+      this.button(STATS_BTN.prev, '< PREVIOUS', '#1d2b53');
+      this.button(STATS_BTN.next, 'NEXT >', '#1d2b53');
+    }
+    this.button(STATS_BTN.close, 'CLOSE', '#be1e2d');
+  }
+
+  private hasCrown(courseId: string): boolean {
+    if (online.status !== 'live') return false;
+    const top = globalTop(courseId)[0];
+    return !!top && top.me;
+  }
+
+  private renderCoursesModal(): void {
+    const ctx = this.ctx;
+    const perPage = 12;
+    const pages = Math.ceil(COURSES.length / perPage);
+    this.panel(6, 8, 308, 164);
+    drawText(ctx, 'SELECT COURSE', W / 2, 12, '#ffec27', 2, 'center');
+    drawText(ctx, `PAGE ${this.coursesPage + 1}/${pages}`, 308, 16, '#8b9bb4', 1, 'right');
+    const start = this.coursesPage * perPage;
+    for (let slot = 0; slot < perPage; slot++) {
+      const ci = start + slot;
+      if (ci >= COURSES.length) break;
+      const c = COURSES[ci];
+      const col = slot < 6 ? 0 : 1;
+      const row = slot % 6;
+      const rx = col === 0 ? 10 : 162;
+      const ry = 30 + row * 20;
+      const sel = ci === this.courseIdx;
+      ctx.fillStyle = '#0b1020';
+      ctx.fillRect(rx - 1, ry - 1, 150, 20);
+      ctx.fillStyle = sel ? '#008751' : '#1d2b53';
+      ctx.fillRect(rx, ry, 148, 18);
+      if (sel) { ctx.fillStyle = '#ffec27'; ctx.fillRect(rx, ry, 2, 18); }
+      const par = c.holes.reduce((a, h) => a + h.par, 0);
+      const yds = c.holes.reduce((a, h) => a + holeLength(h), 0);
+      const crown = this.hasCrown(c.id);
+      const top = localTop(c.id)[0];
+      drawText(ctx, c.name, rx + 4, ry + 3, sel ? '#ffec27' : '#fff1e8');
+      if (top) {
+        const badge = `${top.won ? '*' : ''}${this.toParText(top.toPar)}`;
+        drawText(ctx, badge, rx + 144, ry + 3, top.toPar < 0 ? '#9cf27a' : '#ffec27', 1, 'right');
+        if (crown) this.drawCrown(rx + 144 - textWidth(badge) - 9, ry + 3);
+      } else if (crown) {
+        this.drawCrown(rx + 137, ry + 3);
+      }
+      if (c.town) drawText(ctx, c.town, rx + 4, ry + 11, '#8b9bb4');
+      drawText(ctx, `PAR ${par}  ${yds} YARDS`, rx + 144, ry + 11, '#c2c3c7', 1, 'right');
+    }
+    this.button(COURSES_BTN.prev, '< PREVIOUS', '#1d2b53');
+    this.button(COURSES_BTN.next, 'NEXT >', '#1d2b53');
+    this.button(COURSES_BTN.close, 'CLOSE', '#be1e2d');
+  }
+
+  private drawCrown(x: number, y: number): void {
+    const ctx = this.ctx;
+    ctx.fillStyle = '#ffec27';
+    ctx.fillRect(x, y + 1, 1, 4);
+    ctx.fillRect(x + 3, y, 1, 5);
+    ctx.fillRect(x + 6, y + 1, 1, 4);
+    ctx.fillRect(x, y + 3, 7, 2);
+    ctx.fillStyle = '#ffa300';
+    ctx.fillRect(x + 1, y + 4, 5, 1);
   }
 
   private burst(x: number, y: number, n: number, color: string, speed: number): void {
@@ -1131,9 +1598,18 @@ export class Game {
   // ---------------------------------------------------------------- update
 
   update(dt: number): void {
+    this.lastDt = dt;
     this.t += dt;
     if (this.overlay) return;
-    // drifting autumn leaves (show the wind)
+    if (this.shakeT > 0) this.shakeT = Math.max(0, this.shakeT - dt);
+    if (this.flagWobbleT > 0) this.flagWobbleT = Math.max(0, this.flagWobbleT - dt);
+    if (this.sinking) this.sinkT += dt;
+    if (this.reaction) { this.reaction.t -= dt; if (this.reaction.t <= 0) this.reaction = null; }
+    if (this.hitstopT > 0) {
+      this.hitstopT = Math.max(0, this.hitstopT - dt);
+      return;
+    }
+    // drifting autumn leaves & cloud shadows (show the wind)
     const wx = this.state === 'title' ? 3 : this.wind.x, wy = this.state === 'title' ? 1 : this.wind.y;
     for (const l of this.leaves) {
       l.ph += dt * 2.5;
@@ -1141,6 +1617,17 @@ export class Game {
       l.y += (wy * 2.2 + 5 + Math.cos(l.ph * 0.7) * 3) * dt;
       if (l.x < -4) l.x += W + 8; if (l.x > W + 4) l.x -= W + 8;
       if (l.y > H + 4) { l.y = -4; l.x = Math.random() * W; } if (l.y < -4) l.y += H + 8;
+    }
+    const cwx = (wx || 2.5) * 0.65, cwy = (wy || 0.8) * 0.4;
+    for (const cl of this.clouds) {
+      cl.x += cwx * cl.sp * dt;
+      cl.y += cwy * cl.sp * dt;
+      const bw = Math.max(W, this.hole.w) + cl.rx * 2;
+      const bh = Math.max(H, this.hole.h) + cl.ry * 2;
+      if (cl.x > bw) cl.x -= bw + cl.rx * 2;
+      if (cl.x < -cl.rx * 2) cl.x += bw + cl.rx * 2;
+      if (cl.y > bh) cl.y -= bh + cl.ry * 2;
+      if (cl.y < -cl.ry * 2) cl.y += bh + cl.ry * 2;
     }
     this.stateT += dt;
     for (const tt of this.toasts) tt.t += dt;
@@ -1182,6 +1669,11 @@ export class Game {
         const speed = this.club.putter ? this.mods.puttSpeed : this.mods.meterSpeed;
         if (this.meter.phase === 1) {
           this.meter.pos += speed * dt;
+          const stepIdx = Math.floor(this.meter.pos * 8);
+          if (stepIdx > this.meterTickStep && stepIdx <= 8) {
+            this.meterTickStep = stepIdx;
+            sfx.meterTick(this.meter.pos);
+          }
           if (this.meter.pos >= 1) {
             this.meter.pos = 1;
             this.meter.power = 1;
@@ -1247,13 +1739,13 @@ export class Game {
       return;
     }
     const b = this.ball;
+    const z = this.zoomForClub();
     if (this.club.putter) {
-      this.camT.x = (b.x + this.pin.x) / 2;
-      this.camT.y = (b.y + this.pin.y) / 2 + 6 / this.camT.z;
+      this.camT = { x: (b.x + this.pin.x) / 2, y: (b.y + this.pin.y) / 2 + 6 / z, z };
       return;
     }
-    const L = this.landing ?? b;
-    this.camT = { x: (b.x + L.x) / 2, y: (b.y + L.y) / 2 + 8, z: 1 };
+    const L = this.club.chip && z > 1 ? this.pin : (this.landing ?? b);
+    this.camT = { x: (b.x + L.x) / 2, y: (b.y + L.y) / 2 + 8 / z, z };
   }
 
   private clampCam(c: { x: number; y: number; z: number }) {
@@ -1282,13 +1774,31 @@ export class Game {
     ctx.fillStyle = '#1e4624';
     ctx.fillRect(0, 0, W, H);
 
+    // Subtle micro screen-shake during swing juice impacts
+    const shakeX = this.shakeT > 0 ? Math.round((Math.random() - 0.5) * 2 * this.shakeMag * (this.shakeT / 0.16)) : 0;
+    const shakeY = this.shakeT > 0 ? Math.round((Math.random() - 0.5) * 2 * this.shakeMag * (this.shakeT / 0.16)) : 0;
+    ctx.save();
+    if (shakeX || shakeY) ctx.translate(shakeX, shakeY);
+
     const z = this.cam.z;
     const [ox, oy] = this.worldToScreen(0, 0);
     ctx.drawImage(this.tcv, Math.round(ox), Math.round(oy), Math.round(this.hole.w * z), Math.round(this.hole.h * z));
 
+    // Animated 4-frame water overlay (using atlas water_0..3)
+    if (this.water) {
+      const wf = this.water.frames[Math.floor(this.t * 3.5) % 4];
+      const [wx, wy] = this.worldToScreen(this.water.x, this.water.y);
+      ctx.drawImage(wf, Math.round(wx), Math.round(wy), Math.round(this.water.w * z), Math.round(this.water.h * z));
+    }
+
     this.renderSparkles();
+    this.renderClouds();
+
     if (this.state === 'title' || this.state === 'create') {
+      this.renderYEntities(true);
+      this.renderCourseMood();
       this.renderLeaves();
+      ctx.restore();
       if (this.state === 'title') this.renderTitle(); else this.renderCreate();
       for (const tt of this.toasts) {
         ctx.globalAlpha = clamp(tt.t > tt.dur - 0.25 ? (tt.dur - tt.t) / 0.25 : 1, 0, 1);
@@ -1300,21 +1810,18 @@ export class Game {
       return;
     }
 
+    this.renderGreenGrid();
     this.renderParticles();
-    this.renderPin();
     this.renderMiniMarks();
-    this.renderCritters();
     if (this.state === 'aim' || this.state === 'meter') this.renderAim();
-    if ((this.state === 'aim' || this.state === 'meter' || this.state === 'flight') && !this.mapView) {
-      const gp = this.state === 'flight' ? this.shotFrom : this.ball;
-      const [gx, gy] = this.worldToScreen(gp.x, gp.y);
-      const [rx, ry] = clubReach(!!this.club.putter);
-      drawGolfer(ctx, this.golfer, Math.round(gx) - (rx + 1) * this.hand, Math.round(gy) - ry, this.currentPose(), 1, false, !!this.club.putter);
-    }
+    this.renderYEntities(false);
+    // High airborne ball + trail draw cleanly over tree canopies
     this.renderTrail();
-    if (this.state !== 'holed' && !(this.sinking && this.waitT < 0.75)) this.renderBall();
+    if (this.state !== 'holed' && this.ball.z >= 3 && !(this.sinking && this.sinkT > 0.35)) this.renderBall();
     this.renderFx();
+    this.renderCourseMood();
     this.renderLeaves();
+    ctx.restore();
 
     if (this.state === 'intro') this.renderIntro();
     else if (this.state === 'holed') this.renderHoled();
@@ -1338,7 +1845,109 @@ export class Game {
       drawText(ctx, tt.text, W / 2, tt.y - bob, tt.color, tt.scale, 'center');
       ctx.globalAlpha = 1;
     }
+    if (!this.overlay) {
+      if (this.state === 'aim' || this.state === 'meter') this.replay.tickPreRoll(this.lastDt, ctx, W, H);
+      else if (this.state === 'flight' || this.state === 'wait') this.replay.tick(this.lastDt, ctx, W, H);
+    }
     this.renderOverlay();
+  }
+
+  private renderClouds(): void {
+    const ctx = this.ctx;
+    const z = this.cam.z;
+    ctx.fillStyle = 'rgba(10,24,42,0.08)';
+    for (const cl of this.clouds) {
+      const [sx, sy] = this.worldToScreen(cl.x, cl.y);
+      const rx = cl.rx * z, ry = cl.ry * z;
+      if (sx + rx < 0 || sx - rx > W || sy + ry < 0 || sy - ry > H) continue;
+      ctx.beginPath();
+      ctx.ellipse(Math.round(sx), Math.round(sy), Math.max(4, rx), Math.max(2, ry), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  private renderCourseMood(): void {
+    const tint = COURSE_MOOD[this.course.id];
+    if (!tint) return;
+    this.ctx.fillStyle = tint;
+    this.ctx.fillRect(0, 0, W, H);
+  }
+
+  /** Y-sorted foreground pass: trees (with canopy translucency over golfer/ball), golfer, critters, pin, and low ball. */
+  private renderYEntities(treesOnly: boolean): void {
+    const ctx = this.ctx;
+    const z = this.cam.z;
+    const showGolfer = !treesOnly && (this.state === 'aim' || this.state === 'meter' || this.state === 'flight' || this.state === 'wait') && !this.mapView;
+    const gp = this.state === 'flight' ? this.shotFrom : this.ball;
+    const showLowBall = !treesOnly && this.state !== 'holed' && this.ball.z < 3 && !(this.sinking && this.sinkT > 0.35);
+
+    const drawables: { y: number; fn: () => void }[] = [];
+
+    // Viewport-culled trees
+    const pad = 40;
+    for (const tr of this.terrain.trees) {
+      const [sx, sy] = this.worldToScreen(tr.x, tr.y);
+      if (sx < -pad || sx > W + pad || sy < -pad || sy > H + pad + 20) continue;
+      let alpha = 1;
+      if (!treesOnly && tr.pal !== 7) {
+        const nearBall = Math.abs(this.ball.x - tr.x) < tr.r + 6 && this.ball.y < tr.y + 1 && this.ball.y > tr.y - tr.h * 1.1;
+        const nearGolfer = showGolfer && Math.abs(gp.x - tr.x) < tr.r + 7 && gp.y < tr.y + 1 && gp.y > tr.y - tr.h * 1.1;
+        if (nearBall || nearGolfer) alpha = 0.42;
+      }
+      drawables.push({ y: tr.y, fn: () => drawTreeCanopy(ctx, tr, Math.round(sx), Math.round(sy), z, alpha) });
+    }
+
+    if (!treesOnly) {
+      drawables.push({ y: this.pin.y, fn: () => this.renderPin() });
+      for (const c of this.critters) {
+        drawables.push({ y: c.y, fn: () => this.renderOneCritter(c) });
+      }
+      if (showGolfer) {
+        drawables.push({
+          y: gp.y + 0.1,
+          fn: () => {
+            const [gx, gy] = this.worldToScreen(gp.x, gp.y);
+            const [rx, ry] = clubReach(!!this.club.putter);
+            const idleBob = this.state === 'aim' ? (Math.sin(this.t * 3.2) > 0.6 ? -1 : 0) : 0;
+            const reactBob = this.reaction?.kind === 'good' ? -Math.abs(Math.round(Math.sin(this.t * 14) * 3)) : this.reaction?.kind === 'bad' ? 1 : 0;
+            drawGolfer(ctx, this.golfer, Math.round(gx) - (rx + 1) * this.hand, Math.round(gy) - ry + idleBob + reactBob, this.currentPose(), 1, false, !!this.club.putter);
+          },
+        });
+      }
+      if (showLowBall) {
+        drawables.push({ y: this.ball.y + 0.2, fn: () => this.renderBall() });
+      }
+    }
+
+    drawables.sort((a, b) => a.y - b.y);
+    for (const d of drawables) d.fn();
+  }
+
+  /** Subtle Mario Golf-style contour grid on the green when putting or zoomed-in chipping. */
+  private renderGreenGrid(): void {
+    if ((this.state !== 'aim' && this.state !== 'meter') || (!this.club.putter && !(this.club.chip && this.cam.z >= 1.7))) return;
+    const ctx = this.ctx;
+    const g = this.hole.green;
+    const step = 3;
+    const x0 = Math.floor((g.x - g.rx - 1) / step) * step;
+    const x1 = Math.ceil((g.x + g.rx + 1) / step) * step;
+    const y0 = Math.floor((g.y - g.ry - 1) / step) * step;
+    const y1 = Math.ceil((g.y + g.ry + 1) / step) * step;
+    ctx.fillStyle = 'rgba(255,255,255,0.13)';
+    for (let gx = x0; gx <= x1; gx += step) {
+      for (let gy = y0; gy <= y1; gy += 1) {
+        if (this.terrain.at(gx, gy) !== S.GREEN) continue;
+        const [sx, sy] = this.worldToScreen(gx, gy);
+        ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+      }
+    }
+    for (let gy = y0; gy <= y1; gy += step) {
+      for (let gx = x0; gx <= x1; gx += 1) {
+        if (this.terrain.at(gx, gy) !== S.GREEN) continue;
+        const [sx, sy] = this.worldToScreen(gx, gy);
+        ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+      }
+    }
   }
 
   private renderSparkles(): void {
@@ -1374,10 +1983,12 @@ export class Game {
     if (this.overlay === 'scores') { this.renderScores(); return; }
     if (this.overlay === 'stats') { this.renderStats(); return; }
     if (this.overlay === 'minis') { this.renderMinisMenu(); return; }
+    if (this.overlay === 'courses') { this.renderCoursesModal(); return; }
     if (this.overlay === 'menu') {
-      this.panel(96, 34, 128, 96);
-      drawText(ctx, 'PAUSED', W / 2, 42, '#ffec27', 2, 'center');
+      this.panel(90, 28, 140, 114);
+      drawText(ctx, 'PAUSED', W / 2, 36, '#ffec27', 2, 'center');
       this.button(MENU_BTN.resume, 'RESUME', '#008751');
+      this.button(MENU_BTN.replay, 'LAST SHOT GIF', this.replay.lastClip ? '#7e2553' : '#3b4a6b');
       this.button(MENU_BTN.help, 'HOW TO PLAY', '#1d2b53');
       this.button(MENU_BTN.quit, 'QUIT ROUND', '#be1e2d');
       return;
@@ -1389,11 +2000,10 @@ export class Game {
       ['AIM', 'DRAG LEFT/RIGHT, OR TAP A SPOT ON THE COURSE'],
       ['CLUB', 'TAP < > (THE CADDIE PICKS ONE FOR YOU)'],
       ['SPIN', 'TAP THE BALL: TOP, BACK, DRAW OR FADE'],
-      ['SWING', 'TAP SWING - THE METER STARTS'],
-      ['', 'TAP AGAIN TO SET POWER'],
-      ['', 'TAP ON THE WHITE LINE FOR ACCURACY'],
-      ['', 'EARLY = SLICE RIGHT, LATE = HOOK LEFT'],
-      ['CHIP', 'INSIDE 72 YDS: LOW SHOT THAT ROLLS OUT'],
+      ['SWING', 'TAP SWING - POWER - LINE (CANCEL TO BAIL)'],
+      ['POWER', 'POWER (OR SHIFT): +12% CARRY, TIGHTER SWEET SPOT'],
+      ['', 'EARLY = SLICE, LATE = HOOK (FLIPPED FOR LEFTIES)'],
+      ['CHIP', 'INSIDE 72 YARDS: LOW SHOT THAT ROLLS OUT'],
       ['PUTT', 'TWO TAPS: START, THEN POWER'],
       ['', 'DOTS ON THE GREEN SHOW THE SLOPE'],
       ['HELP', 'BLUE TICK = SUGGESTED POWER (EASY MODE)'],
@@ -1432,10 +2042,12 @@ export class Game {
     const z = this.cam.z;
     this.trail.forEach((p, i) => {
       const [x, y] = this.worldToScreen(p.x, p.y);
-      const a = (i / this.trail.length) * 0.55;
-      ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
-      ctx.fillRect(Math.round(x), Math.round(y - p.z * LIFT * z), 1, 1);
+      ctx.globalAlpha = clamp((i / this.trail.length) * 0.72, 0.08, 0.75);
+      ctx.fillStyle = p.color;
+      const sz = i > this.trail.length - 5 && (this.lastPower || this.lastPerfect) ? 2 : 1;
+      ctx.fillRect(Math.round(x), Math.round(y - p.z * LIFT * z), sz, sz);
     });
+    ctx.globalAlpha = 1;
   }
 
   private renderFx(): void {
@@ -1455,10 +2067,21 @@ export class Game {
     const ctx = this.ctx;
     for (const p of this.particles) {
       const [x, y] = this.worldToScreen(p.x, p.y);
-      const a = Math.min(1, p.life / 0.4, (p.max - p.life) / 0.3);
-      ctx.fillStyle = `rgba(230,255,215,${(0.6 * a).toFixed(2)})`;
-      ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      const [gx, gy] = this.terrain.grad(p.x, p.y);
+      const mag = Math.hypot(gx, gy);
+      const a = Math.min(1, p.life / 0.35, (p.max - p.life) / 0.25);
+      ctx.globalAlpha = clamp(0.85 * a, 0, 0.9);
+      // Color-coded Mario Golf slope beads: orange-red = steep, yellow = moderate, mint-white = gentle
+      ctx.fillStyle = mag > 0.022 ? '#ff6b4a' : mag > 0.011 ? '#ffec27' : '#d8ffea';
+      const rx = Math.round(x), ry = Math.round(y);
+      ctx.fillRect(rx, ry, 1, 1);
+      if (mag > 0.008) {
+        const dx = Math.round((-gx / mag) * 1.4), dy = Math.round((-gy / mag) * 1.4);
+        ctx.globalAlpha = clamp(0.42 * a, 0, 0.5);
+        ctx.fillRect(rx - dx, ry - dy, 1, 1);
+      }
     }
+    ctx.globalAlpha = 1;
   }
 
   private renderPin(): void {
@@ -1468,16 +2091,18 @@ export class Game {
     const big = this.cam.z >= 1.8;
     drawSpr(ctx, 'cup', x - 2, y - 1);
     const poleH = big ? 18 : 12;
+    const wob = this.flagWobbleT > 0 ? Math.round(Math.sin(this.t * 42) * Math.min(1.5, this.flagWobbleT * 3)) : 0;
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.fillRect(x + 1, y, Math.round(poleH * 0.5), 1);
     ctx.fillStyle = '#f2f2f2';
-    ctx.fillRect(x, y - poleH, 1, poleH);
+    ctx.fillRect(x, y - Math.floor(poleH / 2), 1, Math.ceil(poleH / 2));
+    ctx.fillRect(x + wob, y - poleH, 1, Math.floor(poleH / 2));
     ctx.fillStyle = '#c8ccd8';
-    ctx.fillRect(x, y - poleH + 1, 1, 1);
+    ctx.fillRect(x + wob, y - poleH + 1, 1, 1);
     // waving flag; it flies downwind and waves faster in a strong wind
-    const fps = 3 + this.wind.mph * 0.4;
+    const fps = 3 + this.wind.mph * 0.4 + (this.flagWobbleT > 0 ? 8 : 0);
     const fr = Math.floor(this.t * fps) % 3;
-    drawSpr(ctx, `flag_${fr}`, this.wind.x >= 0 ? x + 1 : x - 8, y - poleH, this.wind.x < 0);
+    drawSpr(ctx, `flag_${fr}`, (this.wind.x >= 0 ? x + 1 : x - 8) + wob, y - poleH, this.wind.x < 0);
   }
 
   private renderAim(): void {
@@ -1501,8 +2126,26 @@ export class Game {
       const [x, y] = this.worldToScreen(p.x, p.y);
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
       ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = this.powerShot ? '#ffa300' : '#ffffff';
       ctx.fillRect(Math.round(x), Math.round(y - p.z * LIFT * z), 1, 1);
+    }
+    // Windless roll-out ghost after first bounce (shows spin + chip roll!)
+    if (this.rollPreview.length > 1 && this.landing && !this.landing.tree) {
+      const col = this.spin === SPIN.BACK ? '#6ce5ff' : this.spin === SPIN.TOP ? '#ff9944' : '#9cf27a';
+      ctx.fillStyle = col;
+      for (let i = 0; i < this.rollPreview.length; i++) {
+        if ((i + Math.floor(this.t * 6)) % 2 !== 0 && i !== this.rollPreview.length - 1) continue;
+        const rp = this.rollPreview[i];
+        const [x, y] = this.worldToScreen(rp.x, rp.y);
+        ctx.globalAlpha = i === this.rollPreview.length - 1 ? 0.9 : 0.6;
+        ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      }
+      const end = this.rollPreview[this.rollPreview.length - 1];
+      const [ex, ey] = this.worldToScreen(end.x, end.y);
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(Math.round(ex) - 1, Math.round(ey), 3, 1);
+      ctx.fillRect(Math.round(ex), Math.round(ey) - 1, 1, 3);
+      ctx.globalAlpha = 1;
     }
     if (this.landing) {
       const [x, y] = this.worldToScreen(this.landing.x, this.landing.y);
@@ -1512,12 +2155,12 @@ export class Game {
         ctx.fillStyle = '#ff004d';
         for (let i = -2; i <= 2; i++) { ctx.fillRect(rx + i, ry + i, 1, 1); ctx.fillRect(rx + i, ry - i, 1, 1); }
       } else {
-        ctx.fillStyle = blink ? '#ffec27' : '#ffa300';
+        ctx.fillStyle = this.powerShot ? (blink ? '#ff004d' : '#ffa300') : (blink ? '#ffec27' : '#ffa300');
         ringPixels(ctx, rx, ry, 4);
         ctx.fillRect(rx, ry, 1, 1);
       }
       const carry = Math.round(dist(this.ball, this.landing));
-      drawText(ctx, `${carry}Y`, rx + 7, ry - 2, '#fff1e8');
+      drawText(ctx, `${carry}Y`, rx + 7, ry - 2, this.powerShot ? '#ffa300' : '#fff1e8');
     }
   }
 
@@ -1527,6 +2170,14 @@ export class Game {
     const z = this.cam.z;
     const [gx, gy] = this.worldToScreen(b.x, b.y);
     const x = Math.round(gx), y = Math.round(gy);
+    if (this.sinking) {
+      const p = clamp(this.sinkT / 0.35, 0, 1);
+      const drop = Math.round(p * 3);
+      ctx.globalAlpha = clamp(1 - p, 0, 1);
+      drawSpr(ctx, 'ball_small', x - 1, y - 1 + drop);
+      ctx.globalAlpha = 1;
+      return;
+    }
     const size = z >= 1.8 ? 3 : b.z > 14 ? 3 : 2;
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.fillRect(x - Math.floor(size / 2), y + (size > 2 ? 1 : 0), size, 1);
@@ -1556,10 +2207,10 @@ export class Game {
     this.panel(2, 2, 126, 20);
     if (this.mini) { this.renderMiniHud(); }
     else {
-    drawText(ctx, `HOLE ${this.holeIdx + (this.course.first ?? 1)}  PAR ${hole.par}  ${holeLength(hole)}Y`, 6, 5, '#fff1e8');
+    drawText(ctx, this.playoff ? `PLAYOFF #${this.playoffHole}  PAR ${hole.par}` : `HOLE ${this.holeIdx + (this.course.first ?? 1)}  PAR ${hole.par}  ${holeLength(hole)}Y`, 6, 5, this.playoff ? '#ffec27' : '#fff1e8');
     const tp = this.scores.reduce<number>((a, v, i) => a + (v === null ? 0 : v - this.course.holes[i].par), 0);
     const tpText = tp === 0 ? 'E' : tp > 0 ? `+${tp}` : `${tp}`;
-    if (this.holeIdx > 0 && this.opponents.length) {
+    if (!this.playoff && this.holeIdx > 0 && this.opponents.length) {
       const me = this.standings().find((r) => r.you)!;
       drawText(ctx, `${me.tied ? 'T' : ''}${me.pos}`, 124, 5, '#ffec27', 1, 'right');
       drawText(ctx, tpText, 124 - textWidth(`${me.tied ? 'T' : ''}${me.pos}`) - 5, 5, tp < 0 ? '#ff6b6b' : tp === 0 ? '#fff1e8' : '#8bd3ff', 1, 'right');
@@ -1567,14 +2218,21 @@ export class Game {
     const lieCol = this.lie === S.SAND ? '#ead49a' : this.lie === S.GREEN ? '#9cf27a' : this.lie === S.DEEP ? '#ffa300' : '#c2c3c7';
     const inFlight = this.state === 'flight' || this.state === 'wait';
     drawText(ctx, `SHOT ${inFlight ? Math.max(1, this.strokes) : this.strokes + 1}`, 6, 13, '#ffec27');
-    if (!inFlight) drawText(ctx, lieName, 42, 13, lieCol);
     const onGreen = !inFlight && this.club.putter && D < 30;
+    if (onGreen) {
+      const dhIn = Math.round((this.terrain.greenHeight(this.pin.x, this.pin.y) - this.terrain.greenHeight(this.ball.x, this.ball.y)) * 36);
+      const elev = Math.abs(dhIn) < 2 ? 'FLAT' : dhIn > 0 ? `+${dhIn}" UP` : `${dhIn}" DOWN`;
+      const elevCol = Math.abs(dhIn) < 2 ? '#9cf27a' : dhIn > 0 ? '#ffa300' : '#6ce5ff';
+      drawText(ctx, elev, 42, 13, elevCol);
+    } else if (!inFlight) {
+      drawText(ctx, lieName, 42, 13, lieCol);
+    }
     drawText(ctx, onGreen ? `${Math.max(1, Math.round(dist(this.ball, this.pin) * 3))}FT` : `${D}Y`, 124, 13, '#fff1e8', 1, 'right');
     }
 
     // Top-right: wind
-    this.panel(284, 2, 34, 20);
-    const cx = 292, cy = 12;
+    this.panel(274, 2, 44, 20);
+    const cx = 284, cy = 12;
     ctx.fillStyle = '#29adff';
     if (this.wind.mph > 0) {
       const dx = Math.cos(this.wind.ang), dy = Math.sin(this.wind.ang);
@@ -1583,15 +2241,21 @@ export class Game {
       linePixels(ctx, hx, hy, hx - dx * 3 + dy * 2.5, hy - dy * 3 - dx * 2.5);
       linePixels(ctx, hx, hy, hx - dx * 3 - dy * 2.5, hy - dy * 3 + dx * 2.5);
     } else ctx.fillRect(cx, cy, 1, 1);
-    drawText(ctx, `${this.wind.mph}`, 312, 5, '#fff1e8', 1, 'right');
-    drawText(ctx, 'MPH', 316, 13, '#c2c3c7', 1, 'right');
+    drawText(ctx, `${this.wind.mph}`, 314, 5, '#fff1e8', 1, 'right');
+    drawText(ctx, 'MPH', 315, 13, '#c2c3c7', 1, 'right');
 
     if (this.state === 'aim') {
       this.button(BTN.map, this.mapView ? 'BACK' : 'MAP', '#1d2b53');
-      this.button(BTN.sound, sfx.soundLabel(), '#1d2b53');
+      this.drawSoundButton();
       this.button(BTN.menu, 'MENU', '#1d2b53');
-      if (!this.mini) this.button(BTN.card, 'CARD', '#1d2b53');
-      if (this.blocked) this.button(BTN.drop, 'DROP', Math.floor(this.t * 3) % 2 ? '#be1e2d' : '#ff004d');
+      if (!this.mini && !this.playoff) this.button(BTN.card, 'SCORECARD', '#1d2b53');
+      if (this.canPowerShot()) {
+        const pCol = this.powerShot ? (Math.floor(this.t * 4) % 2 ? '#ffa300' : '#ff6b00') : '#4a2b5e';
+        this.button(BTN.power, `POWER ${this.powerLeft}`, pCol);
+      }
+      if (this.blocked) this.button(BTN.drop, 'DROP +1', Math.floor(this.t * 3) % 2 ? '#be1e2d' : '#ff004d');
+    } else if (this.state === 'meter' && this.meter.phase === 1) {
+      this.button(BTN.cancel, 'CANCEL', '#be1e2d');
     }
 
     // Bottom bar
@@ -1599,8 +2263,8 @@ export class Game {
     const club = this.club;
     drawText(ctx, '<', 5, 160, '#c2c3c7', 1);
     drawText(ctx, '>', 64, 160, '#c2c3c7', 1);
-    drawText(ctx, club.id, 37, 154, '#ffec27', 2, 'center');
-    drawText(ctx, club.putter ? `${PUTT_MAX}Y MAX` : `${Math.round(this.fullCarry())}Y`, 37, 170, '#fff1e8', 1, 'center');
+    drawText(ctx, club.id, 37, 154, this.powerShot ? '#ffa300' : '#ffec27', 2, 'center');
+    drawText(ctx, club.putter ? `${PUTT_MAX}Y MAX` : `${Math.round(this.fullCarry())}Y`, 37, 170, this.powerShot ? '#ffec27' : '#fff1e8', 1, 'center');
 
     // Spin selector
     const sx = 87, sy = 162;
@@ -1617,9 +2281,42 @@ export class Game {
 
     this.renderMeter();
 
-    const label = club.putter ? 'PUTT' : 'SWING';
-    const active = this.state === 'aim';
-    this.button(BTN.swing, label, active ? '#008751' : '#5f574f', 2);
+    const label = this.state === 'meter' ? 'TAP!' : this.powerShot ? 'POWER' : club.putter ? 'PUTT' : 'SWING';
+    const btnCol = this.state === 'meter' ? '#d27d2c' : this.state === 'aim' ? (this.powerShot ? '#e06010' : '#008751') : '#5f574f';
+    this.button(BTN.swing, label, btnCol, 2);
+  }
+
+  private drawSoundButton(): void {
+    const r = BTN.sound;
+    const ctx = this.ctx;
+    ctx.fillStyle = '#0b1020';
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = '#1d2b53';
+    ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(r.x + 1, r.y + r.h - 2, r.w - 2, 1);
+    // Tiny pixel speaker icon on the left
+    const ix = r.x + 4, iy = r.y + 3;
+    const m = sfx.soundMode();
+    ctx.fillStyle = m === 2 ? '#ff6b6b' : '#9cf27a';
+    ctx.fillRect(ix, iy + 1, 2, 3);
+    ctx.fillRect(ix + 2, iy, 1, 5);
+    if (m === 0) {
+      ctx.fillStyle = '#ffec27';
+      ctx.fillRect(ix + 4, iy + 1, 1, 3);
+      ctx.fillRect(ix + 6, iy, 1, 5);
+    } else if (m === 1) {
+      ctx.fillStyle = '#29adff';
+      ctx.fillRect(ix + 4, iy + 1, 1, 3);
+    } else {
+      ctx.fillStyle = '#ff6b6b';
+      ctx.fillRect(ix + 4, iy + 1, 1, 1); ctx.fillRect(ix + 6, iy + 1, 1, 1);
+      ctx.fillRect(ix + 5, iy + 2, 1, 1);
+      ctx.fillRect(ix + 4, iy + 3, 1, 1); ctx.fillRect(ix + 6, iy + 3, 1, 1);
+    }
+    drawText(ctx, sfx.soundLabel(), r.x + r.w - 3, r.y + 3, '#fff1e8', 1, 'right');
   }
 
   private button(r: Rect, label: string, color: string, scale = 1): void {
@@ -1655,15 +2352,17 @@ export class Game {
     const fillTo = this.state === 'meter' ? (this.meter.phase === 1 ? this.meter.pos : this.meter.power) : 0;
     if (fillTo > 0) {
       for (let v = 0; v < fillTo; v += 1 / ppu) {
-        const c = v < 0.6 ? '#00e436' : v < 0.85 ? '#ffec27' : '#ff004d';
+        const c = this.powerShot
+          ? (v < 0.5 ? '#ffec27' : v < 0.8 ? '#ffa300' : '#ff004d')
+          : (v < 0.6 ? '#00e436' : v < 0.85 ? '#ffec27' : '#ff004d');
         ctx.fillStyle = c;
         ctx.fillRect(px(v), y + 1, 1, h - 2);
       }
     }
-    // sweet zone
+    // sweet zone (narrows during Power Shot)
     if (!putter) {
-      const sw = this.mods.sweet;
-      ctx.fillStyle = '#ffec27';
+      const sw = this.mods.sweet * (this.powerShot ? 0.72 : 1);
+      ctx.fillStyle = this.powerShot ? '#ffa300' : '#ffec27';
       ctx.fillRect(px(-sw), y - 2, Math.max(1, px(sw) - px(-sw) + 1), 1);
       ctx.fillRect(px(-sw), y + h + 1, Math.max(1, px(sw) - px(-sw) + 1), 1);
     }
@@ -1725,7 +2424,7 @@ export class Game {
       ctx.globalAlpha = 1;
       return;
     }
-    drawText(ctx, this.daily ? `DAILY CHALLENGE - ${this.course.short}` : this.course.name, W / 2, 44, this.daily ? '#ff77a8' : '#29adff', 1, 'center');
+    drawText(ctx, this.playoff ? `SUDDEN-DEATH PLAYOFF - HOLE ${this.playoffHole}` : this.daily ? `DAILY CHALLENGE - ${this.course.short}` : this.course.name, W / 2, 44, this.playoff ? '#ffa300' : this.daily ? '#ff77a8' : '#29adff', 1, 'center');
     drawText(ctx, `HOLE ${this.holeIdx + (this.course.first ?? 1)}`, W / 2, 54, '#ffec27', 3, 'center');
     drawText(ctx, h.name, W / 2, 73, '#fff1e8', 1, 'center');
     drawText(ctx, `PAR ${h.par}  -  ${holeLength(h)} YARDS${h.hcp ? `  -  HCP ${h.hcp}` : ''}`, W / 2, 82, '#c2c3c7', 1, 'center');
@@ -1741,31 +2440,43 @@ export class Game {
 
   private renderHoled(): void {
     const ctx = this.ctx;
-    const score = this.scores[this.holeIdx] ?? this.strokes;
+    const score = this.playoff ? this.strokes : (this.scores[this.holeIdx] ?? this.strokes);
     const diff = score - this.hole.par;
     const names: Record<number, string> = { [-3]: 'ALBATROSS!', [-2]: 'EAGLE!', [-1]: 'BIRDIE!', 0: 'PAR', 1: 'BOGEY', 2: 'DOUBLE BOGEY', 3: 'TRIPLE BOGEY' };
     const name = this.pickedUp ? 'PICKED UP' : score === 1 ? 'HOLE IN ONE!' : names[diff] ?? `+${diff}`;
     const color = diff < 0 ? '#ffec27' : diff === 0 ? '#fff1e8' : '#c2c3c7';
     const pop = Math.min(1, this.stateT / 0.25);
-    this.panel(64, 22, 192, 124);
-    drawText(ctx, name, W / 2, 28 + (1 - pop) * 10, color, 3, 'center');
-    drawText(ctx, `${score} STROKE${score === 1 ? '' : 'S'} ON A PAR ${this.hole.par}`, W / 2, 46, '#c2c3c7', 1, 'center');
-    if (diff < 0) drawText(ctx, `${this.golfer.name}: "${this.golfer.quip}"`, W / 2, 55, '#9cf27a', 1, 'center');
+    this.panel(54, 18, 212, 132);
+    drawText(ctx, name, W / 2, 24 + (1 - pop) * 10, color, 3, 'center');
+    drawText(ctx, `${score} STROKE${score === 1 ? '' : 'S'} ON A PAR ${this.hole.par}`, W / 2, 42, '#c2c3c7', 1, 'center');
+    if (diff < 0) drawText(ctx, `${this.golfer.name}: "${this.golfer.quip}"`, W / 2, 51, '#9cf27a', 1, 'center');
+    if (this.rivalNote) drawText(ctx, this.rivalNote, W / 2, diff < 0 ? 60 : 52, '#ffa300', 1, 'center');
+    if (this.playoff) {
+      drawText(ctx, this.playoffWinner ? (this.playoffWinner === this.golfer.name ? 'PLAYOFF CHAMPION!' : `${this.playoffWinner} TAKES THE TROPHY`) : 'SUDDEN DEATH CONTINUES!', W / 2, 86, '#ffec27', 1, 'center');
+      if (this.stateT > 1) {
+        if (this.replay.lastClip) this.button(HOLED_BTN.replay, 'REPLAY GIF', '#7e2553');
+        this.button(this.replay.lastClip ? HOLED_BTN.next : { x: 100, y: 132, w: 120, h: 14 }, 'CONTINUE', '#008751');
+      }
+      return;
+    }
     // leaderboard
     const rows = this.standings();
     const thru = this.holeIdx + 1;
-    drawText(ctx, `LEADERBOARD - THRU ${thru}`, W / 2, 66, '#29adff', 1, 'center');
+    drawText(ctx, `LEADERBOARD - THRU ${thru}`, W / 2, 70, '#29adff', 1, 'center');
     rows.forEach((r, i) => {
-      const yy = 76 + i * 10;
-      if (r.you) { ctx.fillStyle = 'rgba(255,236,39,0.15)'; ctx.fillRect(76, yy - 2, 168, 9); }
+      const yy = 80 + i * 10;
+      if (r.you) { ctx.fillStyle = 'rgba(255,236,39,0.15)'; ctx.fillRect(68, yy - 2, 184, 9); }
       const col = r.you ? '#ffec27' : '#fff1e8';
-      drawText(ctx, `${r.tied ? 'T' : ''}${r.pos}`, 90, yy, col, 1, 'right');
-      drawText(ctx, r.name, 98, yy, col);
+      drawText(ctx, `${r.tied ? 'T' : ''}${r.pos}`, 84, yy, col, 1, 'right');
+      drawText(ctx, r.name, 92, yy, col);
       const last = r.you ? this.scores[this.holeIdx] : this.opponents[r.oi]?.scores[this.holeIdx];
-      if (last != null) drawText(ctx, `(${last})`, 178, yy, '#8b9bb4', 1, 'right');
-      drawText(ctx, r.toPar === 0 ? 'E' : r.toPar > 0 ? `+${r.toPar}` : `${r.toPar}`, 238, yy, r.toPar < 0 ? '#ff6b6b' : col, 1, 'right');
+      if (last != null) drawText(ctx, `(${last})`, 186, yy, '#8b9bb4', 1, 'right');
+      drawText(ctx, r.toPar === 0 ? 'E' : r.toPar > 0 ? `+${r.toPar}` : `${r.toPar}`, 246, yy, r.toPar < 0 ? '#ff6b6b' : col, 1, 'right');
     });
-    if (this.stateT > 1 && Math.floor(this.t * 2) % 2 === 0) drawText(ctx, 'TAP TO CONTINUE', W / 2, 134, '#ffec27', 1, 'center');
+    if (this.stateT > 1) {
+      if (this.replay.lastClip) this.button(HOLED_BTN.replay, 'REPLAY GIF', '#7e2553');
+      this.button(this.replay.lastClip ? HOLED_BTN.next : { x: 100, y: 132, w: 120, h: 14 }, 'CONTINUE', '#008751');
+    }
   }
 
   private toParText(n: number): string { return n === 0 ? 'E' : n > 0 ? `+${n}` : `${n}`; }
@@ -1777,8 +2488,10 @@ export class Game {
     const rows = this.standings();
     const me = rows.find((r) => r.you)!;
     const ord = (n: number) => (n === 1 ? '1ST' : n === 2 ? '2ND' : n === 3 ? '3RD' : `${n}TH`);
-    const won = me.pos === 1;
-    const headline = won ? (me.tied ? 'TIED FOR THE WIN!' : 'CHAMPION!') : `${me.tied ? 'T-' : ''}${ord(me.pos)} PLACE`;
+    const won = this.playoffWinner ? this.playoffWinner === this.golfer.name : me.pos === 1;
+    const headline = this.playoffWinner
+      ? (this.playoffWinner === this.golfer.name ? 'PLAYOFF CHAMP!' : '2ND (PLAYOFF)')
+      : won ? (me.tied ? 'TIED FOR THE WIN!' : 'CHAMPION!') : `${me.tied ? 'T-' : ''}${ord(me.pos)} PLACE`;
     return { par, tot, diff: tot - par, rows, me, won, headline, leader: rows[0] };
   }
 
@@ -1952,16 +2665,19 @@ export class Game {
     drawText(ctx, this.daily ? `DAILY CHALLENGE ${shortDate(today())} - ${this.course.short} - FINAL` : `${this.course.name} CLASSIC - FINAL`, W / 2, 25, '#29adff', 1, 'center');
     const bottom = this.drawScorecard(12, 38, 296);
     const sc = f.diff === 0 ? 'EVEN PAR' : f.diff > 0 ? `${f.diff} OVER PAR` : `${-f.diff} UNDER PAR`;
-    drawText(ctx, `${this.golfer.name} SHOT ${f.tot} (${sc})`, W / 2, bottom + 8, f.diff <= 0 ? '#00e436' : '#ff8a8a', 1, 'center');
-    drawText(ctx, f.won ? (this.daily ? 'DAILY CHALLENGE CHAMP!' : `${this.course.short} CLASSIC CHAMP!`) : `WINNER: ${f.leader.name} ${this.toParText(f.leader.toPar)}`, W / 2, bottom + 17, '#fff1e8', 1, 'center');
+    drawText(ctx, `${this.golfer.name} SHOT ${f.tot} (${sc})`, W / 2, bottom + 6, f.diff <= 0 ? '#00e436' : '#ff8a8a', 1, 'center');
+    drawText(ctx, f.won ? (this.daily ? 'DAILY CHALLENGE CHAMP!' : `${this.course.short} CLASSIC CHAMP!`) : `WINNER: ${f.leader.name} ${this.toParText(f.leader.toPar)}`, W / 2, bottom + 14, '#fff1e8', 1, 'center');
     const lines: string[] = [];
     if (this.localRank === 1) lines.push('NEW COURSE RECORD ON THIS DEVICE!');
     else if (this.localRank > 1) lines.push(`#${this.localRank} ON YOUR TOP 10`);
     const gr = this.globalRank();
     if (gr) lines.push(`#${gr} ON THE EVERYONE BOARD`);
-    if (lines.length) drawText(ctx, lines.join('  -  '), W / 2, bottom + 26, '#ff77a8', 1, 'center');
-    drawText(ctx, this.statsLine(), W / 2, bottom + 37, '#c2c3c7', 1, 'center');
+    if (lines.length) drawText(ctx, lines.join('  -  '), W / 2, bottom + 22, '#ff77a8', 1, 'center');
+    drawText(ctx, this.statsLine(), W / 2, bottom + 30, '#c2c3c7', 1, 'center');
     if (this.stateT > 0.6) {
+      const playoffAvail = this.canPlayoff();
+      if (playoffAvail) this.button(CARD_BTN.playoff, 'SUDDEN-DEATH PLAYOFF!', '#d27d2c');
+      if (this.replay.bestClip) this.button(playoffAvail ? CARD_BTN.replay : CARD_BTN.replayCenter, 'BEST SHOT REPLAY GIF', '#29adff');
       this.button(CARD_BTN.share, 'SHARE', '#008751');
       this.button(CARD_BTN.again, 'PLAY AGAIN', '#1d2b53');
       this.button(CARD_BTN.scores, 'TOP SCORES', '#7e2553');
@@ -1989,6 +2705,8 @@ export class Game {
     drawText(ctx, this.golfer.name, 46, 34, '#fff1e8', 2);
     drawText(ctx, `${this.golfer.town}`, 46, 47, '#c2c3c7');
     drawText(ctx, f.headline, 46, 56, f.won ? '#ffec27' : '#fff1e8', 2);
+    const gr = this.globalRank();
+    if (gr > 0) drawText(ctx, `#${gr} ON EVERYONE BOARD`, 46, 70, '#ff77a8');
     const sc = f.diff === 0 ? 'EVEN' : this.toParText(f.diff);
     drawText(ctx, `${f.tot}`, 304, 34, '#ffec27', 3, 'right');
     drawText(ctx, `(${sc})`, 304, 52, f.diff <= 0 ? '#00e436' : '#ff8a8a', 1, 'right');
@@ -1997,7 +2715,10 @@ export class Game {
     drawText(ctx, f.won ? (this.daily ? 'DAILY CHALLENGE CHAMP' : `${this.course.short} CLASSIC CHAMP`) : `WINNER ${f.leader.name} ${this.toParText(f.leader.toPar)}`, 304, 71, '#9cf27a', 1, 'right');
     this.drawScorecard(10, 90, 300);
     drawText(ctx, this.statsLine(), W / 2, 153, '#c2c3c7', 1, 'center');
-    drawText(ctx, this.daily ? `DAILY CHALLENGE ${shortDate(today())} - CAN YOU BEAT IT?` : 'PIXEL GOLF ON HUDSON VALLEY COURSES', W / 2, 163, '#8b9bb4', 1, 'center');
+    const host = (typeof location !== 'undefined' && location.host && !location.host.startsWith('localhost') && !location.host.startsWith('127.'))
+      ? location.host.toUpperCase()
+      : 'HVGOLF.THEDEICHLERS.COM';
+    drawText(ctx, this.daily ? `DAILY ${shortDate(today())} - ${host}` : `PLAY FREE AT ${host}`, W / 2, 163, '#ffec27', 1, 'center');
   }
 
   async shareCardForTest(): Promise<string> {
@@ -2213,6 +2934,10 @@ export class Game {
     sfx.select();
     this.mini = m;
     this.daily = false;
+    this.replay.resetRound();
+    this.playoff = false;
+    this.powerLeft = m === 'putt' ? 0 : 1;
+    this.powerShot = false;
     this.rng = Math.random;
     this.opponents = [];
     let hole: HoleDef;
@@ -2265,7 +2990,10 @@ export class Game {
     this.miniResults.push(res);
     this.toast(label, col, 1.3, label.length > 14 ? 1 : 2, 48);
     const done = this.miniResults.length >= MINI_INFO[m].balls || (m === 'putt' && this.miniTime <= 0);
+    const clipPrio = kind === 'holed' ? 95 : res !== null ? (m === 'ctp' ? Math.max(20, 80 - res) : m === 'drive' ? Math.min(80, Math.floor(res / 4)) : 30) : 10;
+    const clipLabel = `${this.golfer.name} - ${MINI_INFO[m].name}: ${label}`;
     this.wait(1.3, () => {
+      this.replay.finishShot(W, H, clipLabel, clipPrio);
       if (done) return this.finishMini();
       if (m === 'putt') this.placePuttBall(); else this.ball = newBall(this.hole.tee.x, this.hole.tee.y);
       this.prepareShot();
@@ -2364,6 +3092,7 @@ export class Game {
     if (gr) lines.push(`#${gr} ON THE EVERYONE BOARD`);
     if (lines.length) drawText(ctx, lines.join('  -  '), W / 2, 112, '#ff77a8', 1, 'center');
     if (this.stateT > 0.6) {
+      if (this.replay.bestClip) this.button(CARD_BTN.replayCenter, 'BEST SHOT REPLAY GIF', '#29adff');
       this.button(CARD_BTN.again, 'PLAY AGAIN', '#008751');
       this.button(CARD_BTN.scores, 'TOP SCORES', '#7e2553');
       this.button(CARD_BTN.title, 'TITLE', '#5f574f');
@@ -2506,28 +3235,25 @@ export class Game {
     if (c.kind === 'goose') c.vz = 6 + Math.random() * 3;
   }
 
-  private renderCritters(): void {
-    if (!this.critters.length) return;
+  private renderOneCritter(c: Critter): void {
     const ctx = this.ctx;
     const s = this.cam.z >= 1.8 ? 2 : 1;
-    for (const c of this.critters) {
-      const [sx, sy] = this.worldToScreen(c.x, c.y);
-      const x = Math.round(sx), y = Math.round(sy - c.z * LIFT * this.cam.z), gy = Math.round(sy);
-      const dir = c.vx !== 0 ? (c.vx > 0 ? 1 : -1) : c.dir;
-      let name: string;
-      if (c.kind === 'deer') {
-        if (c.state === 'flee') name = `deer_run_${Math.floor(c.t * 10) % 2}`;
-        else if (c.state === 'idle') name = `deer_graze_${Math.floor(c.t * 0.7) % 3 === 0 ? 1 : 0}`;
-        else name = `deer_walk_${Math.floor(c.t * 6) % 4}`;
-      } else if (c.kind === 'goose') {
-        name = c.state === 'flee' ? `goose_fly_${Math.floor(c.t * 8) % 2}` : `goose_idle_${Math.floor(c.t * 0.7) % 4 === 0 ? 1 : 0}`;
-      } else {
-        name = c.state === 'up' ? (c.timer > 2.2 ? 'groundhog_1' : 'groundhog_2') : 'groundhog_0';
-      }
-      const [w, h] = frameSize(name);
-      if (c.kind !== 'hog' && c.z < 1) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x - Math.floor(w * s / 2) + s, gy, (w - 2) * s, s); }
-      drawSpr(ctx, name, x - Math.floor((w * s) / 2), y - h * s + (c.kind === 'hog' ? 2 * s : s), dir < 0, s);
+    const [sx, sy] = this.worldToScreen(c.x, c.y);
+    const x = Math.round(sx), y = Math.round(sy - c.z * LIFT * this.cam.z), gy = Math.round(sy);
+    const dir = c.vx !== 0 ? (c.vx > 0 ? 1 : -1) : c.dir;
+    let name: string;
+    if (c.kind === 'deer') {
+      if (c.state === 'flee') name = `deer_run_${Math.floor(c.t * 10) % 2}`;
+      else if (c.state === 'idle') name = `deer_graze_${Math.floor(c.t * 0.7) % 3 === 0 ? 1 : 0}`;
+      else name = `deer_walk_${Math.floor(c.t * 6) % 4}`;
+    } else if (c.kind === 'goose') {
+      name = c.state === 'flee' ? `goose_fly_${Math.floor(c.t * 8) % 2}` : `goose_idle_${Math.floor(c.t * 0.7) % 4 === 0 ? 1 : 0}`;
+    } else {
+      name = c.state === 'up' ? (c.timer > 2.2 ? 'groundhog_1' : 'groundhog_2') : 'groundhog_0';
     }
+    const [w, h] = frameSize(name);
+    if (c.kind !== 'hog' && c.z < 1) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x - Math.floor(w * s / 2) + s, gy, (w - 2) * s, s); }
+    drawSpr(ctx, name, x - Math.floor((w * s) / 2), y - h * s + (c.kind === 'hog' ? 2 * s : s), dir < 0, s);
   }
 
   private renderTitle(): void {
@@ -2537,26 +3263,26 @@ export class Game {
     drawText(ctx, 'HV CHAMPIONSHIP', W / 2, 4, '#ffec27', 2, 'center');
     const [lw] = frameSize('logo_golf');
     drawSpr(ctx, 'logo_golf', Math.round(W / 2 - lw / 2), 17);
-    drawText(ctx, 'HUDSON VALLEY TOUR - V1.4', W / 2, 46, '#29adff', 1, 'center');
+    drawText(ctx, 'HUDSON VALLEY TOUR - V1.5', W / 2, 46, '#29adff', 1, 'center');
 
     const g = this.golfer;
-    this.panel(84, 54, 152, 70);
-    drawText(ctx, '<', TITLE_BTN.prev.x + 8, 82, '#ffec27', 2);
-    drawText(ctx, '>', TITLE_BTN.next.x + 8, 82, '#ffec27', 2);
+    this.panel(84, 54, 152, 66);
+    drawText(ctx, '<', TITLE_BTN.prev.x + 8, 80, '#ffec27', 2);
+    drawText(ctx, '>', TITLE_BTN.next.x + 8, 80, '#ffec27', 2);
     drawText(ctx, this.onNewCard ? 'NEW' : `${this.golferIdx + 1}/${this.roster.length}`, 232, 57, '#8b9bb4', 1, 'right');
     if (this.onNewCard) this.renderNewCard();
     else {
     ctx.fillStyle = '#29486e';
-    ctx.fillRect(90, 60, 34, 50);
-    ctx.save(); ctx.beginPath(); ctx.rect(90, 60, 34, 50); ctx.clip();
-    this.grassStrip(90, 100, 34, 10);
-    drawGolfer(ctx, g, 107, 108, Math.floor(this.t * 0.8) % 2 ? 'finish' : 'address', 3, true);
+    ctx.fillRect(90, 59, 34, 48);
+    ctx.save(); ctx.beginPath(); ctx.rect(90, 59, 34, 48); ctx.clip();
+    this.grassStrip(90, 97, 34, 10);
+    drawGolfer(ctx, g, 107, 105, Math.floor(this.t * 0.8) % 2 ? 'finish' : 'address', 3, true);
     ctx.restore();
-    drawText(ctx, g.name, 130, 60, '#fff1e8', 2);
-    drawText(ctx, `AGE ${g.age} - ${g.town}`, 130, 73, '#c2c3c7');
+    drawText(ctx, g.name, 130, 59, '#fff1e8', 2);
+    drawText(ctx, `AGE ${g.age} - ${g.town}`, 130, 71, '#c2c3c7');
     const stats: [string, number][] = [['POWER', g.power], ['CONTROL', g.control], ['TOUCH', g.touch], ['PUTTING', g.putting]];
     stats.forEach(([n, v], i) => {
-      const yy = 81 + i * 7;
+      const yy = 79 + i * 7;
       drawText(ctx, n, 130, yy, '#c2c3c7');
       for (let k = 0; k < 10; k++) {
         ctx.fillStyle = k < v ? '#ffec27' : '#3b4a6b';
@@ -2564,28 +3290,32 @@ export class Game {
       }
     });
     const shape = (g.lefty ? 'LEFTY - ' : '') + (g.shape < 0 ? 'NATURAL DRAW' : g.shape > 0 ? 'NATURAL FADE' : 'STRAIGHT HITTER');
-    drawText(ctx, shape, 130, 110, '#ff8a8a');
+    drawText(ctx, shape, 130, 107, '#ff8a8a');
     if (g.custom) {
-      drawText(ctx, 'YOUR GOLFER', 90, 116, '#9cf27a');
+      drawText(ctx, 'YOUR GOLFER', 90, 113, '#9cf27a');
       this.button(TITLE_BTN.edit, 'EDIT', '#7e2553');
-    } else drawText(ctx, g.blurb.slice(0, 36), 90, 116, '#fff1e8');
+    } else drawText(ctx, g.blurb.slice(0, 36), 90, 113, '#fff1e8');
     }
 
-    // course picker
+    // course picker (arrows step; center opens all-21 course browser)
     const c = this.course;
     const par = c.holes.reduce((a, h) => a + h.par, 0);
     const yds = c.holes.reduce((a, h) => a + holeLength(h), 0);
-    this.panel(84, 129, 152, 19);
-    drawText(ctx, '<', 89, 135, '#ffec27');
-    drawText(ctx, '>', 228, 135, '#ffec27');
-    drawText(ctx, c.name, W / 2, 132, '#fff1e8', 1, 'center');
+    this.panel(74, 122, 172, 19);
+    drawText(ctx, '<', 79, 128, '#ffec27');
+    drawText(ctx, '>', 238, 128, '#ffec27');
+    const crown = this.hasCrown(c.id);
+    drawText(ctx, c.name, W / 2 + (crown ? 4 : 0), 125, '#fff1e8', 1, 'center');
+    if (crown) this.drawCrown(Math.round(W / 2 - textWidth(c.name) / 2) - 5, 125);
     const top = localTop(c.id)[0];
-    const info = top && Math.floor(this.t / 2.5) % 2 ? `BEST ${top.score} (${top.golfer}) - PAR ${par}` : `${c.holes.length} HOLES - PAR ${par} - ${yds} YDS`;
-    drawText(ctx, info, W / 2, 140, '#9cf27a', 1, 'center');
+    const info = top && Math.floor(this.t / 2.5) % 2 ? `BEST ${top.score} (${top.golfer}) - PAR ${par}` : `${c.holes.length} HOLES - PAR ${par} - ${yds} YARDS`;
+    drawText(ctx, info, W / 2, 133, '#9cf27a', 1, 'center');
     this.button(TITLE_BTN.mode, this.pro ? 'PRO MODE' : 'EASY MODE', this.pro ? '#be1e2d' : '#008751');
     this.button(TITLE_BTN.help, 'HOW TO PLAY', '#1d2b53');
 
-    if (Math.floor(this.t * 2) % 2 === 0) drawText(ctx, this.onNewCard ? 'TAP TO CREATE' : 'TAP TO TEE OFF', W / 2, 152, '#fff1e8', 2, 'center');
+    // Explicit primary CTA button
+    const pulse = Math.floor(this.t * 2) % 2;
+    this.button(TITLE_BTN.play, this.onNewCard ? 'CREATE GOLFER' : 'TEE OFF!', pulse ? '#00a65a' : '#008751', this.onNewCard ? 1 : 2);
     this.button(TITLE_BTN.scores, 'TOP SCORES', '#7e2553');
     this.button(TITLE_BTN.stats, 'MY STATS', '#1d2b53');
     this.button(TITLE_BTN.minis, 'MINI GAMES', '#008751');

@@ -1,6 +1,6 @@
 {
   "name": "hv-championship-golf",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,9 @@
     "preview": "vite preview",
     "start": "node --disable-warning=ExperimentalWarning server/server.mjs",
     "serve": "npm run build && npm start"
+  },
+  "dependencies": {
+    "gifenc": "^1.0.3"
   },
   "devDependencies": {
     "tsx": "^4.23.15",

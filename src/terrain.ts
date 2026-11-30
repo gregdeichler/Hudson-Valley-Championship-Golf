@@ -207,21 +207,18 @@ export class Terrain {
 
 type RGB = [number, number, number];
 const C: Record<string, RGB> = {
-  ob: [30, 70, 36], obAlt: [26, 62, 32],
-  deep: [50, 108, 46], deepAlt: [42, 96, 40],
-  rough: [74, 146, 56], roughAlt: [64, 134, 50], roughEdge: [56, 118, 44],
-  fw1: [114, 198, 76], fw2: [102, 186, 68],
-  fringe: [90, 174, 64],
-  greenLo: [104, 190, 78], greenHi: [156, 230, 112],
-  sand: [234, 214, 152], sandAlt: [218, 196, 132], sandEdge: [176, 146, 88],
-  water: [50, 108, 206], waterAlt: [72, 134, 226], waterEdge: [150, 198, 244],
-  tee: [124, 206, 86],
-  path: [206, 196, 170], pathAlt: [190, 180, 152],
-  road: [78, 80, 90], roadAlt: [70, 72, 82], curb: [150, 150, 158],
+  sandEdge: [176, 146, 88],
+  waterEdge: [150, 198, 244],
+  waterFoam: [204, 232, 255],
+  curb: [150, 150, 158],
 };
 
-function mix(a: RGB, b: RGB, t: number): RGB {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export interface WaterAnim {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  frames: HTMLCanvasElement[];
 }
 
 export function pixelCircle(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
@@ -232,7 +229,55 @@ export function pixelCircle(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
   }
 }
 
-export function renderTerrain(t: Terrain): HTMLCanvasElement {
+/** Pre-render 4 animated water frames (using atlas water_0..3) cropped to the water bounding box. */
+export function renderWaterFrames(t: Terrain): WaterAnim | null {
+  let minX = t.w, minY = t.h, maxX = -1, maxY = -1;
+  for (let y = 0; y < t.h; y++) {
+    for (let x = 0; x < t.w; x++) {
+      const i = y * t.w + x;
+      if (t.surf[i] === S.WATER || t.mask[i] === M.RIVER) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < minX) return null;
+  const w = maxX - minX + 1, h = maxY - minY + 1;
+  const frames: HTMLCanvasElement[] = [];
+  for (let f = 0; f < 4; f++) {
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d')!;
+    const img = ctx.createImageData(w, h);
+    const d = img.data;
+    const tile = `water_${f}`;
+    for (let y = 0; y < h; y++) {
+      const wy = minY + y;
+      for (let x = 0; x < w; x++) {
+        const wx = minX + x;
+        const idx = wy * t.w + wx;
+        const isW = t.surf[idx] === S.WATER;
+        const isR = t.mask[idx] === M.RIVER;
+        if (!isW && !isR) continue;
+        let c: RGB = isR ? tileRGB(tile, wx + f, wy + 3) : tileRGB(tile, wx, wy);
+        if (isW) {
+          const shore = t.at(wx + 1, wy) !== S.WATER || t.at(wx - 1, wy) !== S.WATER || t.at(wx, wy + 1) !== S.WATER || t.at(wx, wy - 1) !== S.WATER;
+          if (shore) c = ((wx + wy + f) % 4 === 0) ? C.waterFoam : C.waterEdge;
+        }
+        const o = (y * w + x) * 4;
+        d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    frames.push(cv);
+  }
+  return { x: minX, y: minY, w, h, frames };
+}
+
+/** Render the static ground canvas. When `includeTrees` is false, only tree ground shadows are baked so canopies can be Y-sorted live. */
+export function renderTerrain(t: Terrain, includeTrees = false): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = t.w;
   cv.height = t.h;
@@ -325,18 +370,14 @@ export function renderTerrain(t: Terrain): HTMLCanvasElement {
     }
   }
 
-  // Buildings, then trees back to front
+  // Buildings, then tree ground shadows (and optionally canopies if baked)
   for (const b of t.hole.buildings ?? []) drawBuilding(ctx, b);
-  for (const tr of t.trees) drawTree(ctx, tr);
+  for (const tr of t.trees) {
+    drawTreeShadow(ctx, tr);
+    if (includeTrees) drawTreeCanopy(ctx, tr);
+  }
   return cv;
 }
-
-const TREE_PAL = [
-  ['#14381e', '#2c6a34', '#3f8a44', '#62ad58'], // summer green
-  ['#4a1e0c', '#a8401a', '#d8662a', '#f2a04a'], // autumn orange
-  ['#3e0e12', '#8e1e22', '#c23a2e', '#e8725a'], // red maple
-  ['#4a3a0c', '#b08a1a', '#dcb432', '#f4dc78'], // yellow
-];
 
 function drawBuilding(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number; kind: string }): void {
   if (b.kind === 'silo') { drawSilo(ctx, b); return; }
@@ -414,23 +455,36 @@ function drawSilo(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: n
 }
 
 const TREE_SIZES: [string, number][] = [['xs', 4], ['t', 5], ['s', 6], ['m', 8], ['l', 11]];
-const TREE_VARIETY = ['_green', '', '_red', '_yellow']; // TREE_PAL order: summer green, orange, red, yellow
+const TREE_VARIETY = ['_green', '', '_red', '_yellow'];
 
-function drawTree(ctx: CanvasRenderingContext2D, tr: Tree): void {
-  const cx = Math.round(tr.x), base = Math.round(tr.y);
+export function treeSpriteName(tr: Tree): string {
   const R = tr.r + 1;
   let size = TREE_SIZES[0];
   for (const z of TREE_SIZES) if (Math.abs(z[1] - R) < Math.abs(size[1] - R)) size = z;
-  // shadow toward the lower right
+  const small = (z: string) => (z === 'xs' || z === 't' ? z : 's');
+  return tr.pal === 7 ? `rock_${tr.r < 2.9 ? 'xs' : tr.r < 3.6 ? 't' : 's'}`
+    : tr.pal === 6 ? `apple_${small(size[0])}`
+    : tr.pal >= 4 ? `${tr.pal === 5 ? 'spruce' : 'pine'}_${size[0]}` : `tree_${size[0]}${TREE_VARIETY[tr.pal] ?? '_green'}`;
+}
+
+export function drawTreeShadow(ctx: CanvasRenderingContext2D, tr: Tree): void {
+  const cx = Math.round(tr.x), base = Math.round(tr.y);
+  const R = tr.r + 1;
   ctx.fillStyle = 'rgba(8,28,12,0.35)';
   for (let dy = -2; dy <= 2; dy++) {
     const half = Math.round(Math.sqrt(Math.max(0, 1 - (dy / 2.5) ** 2)) * (tr.pal === 7 ? R * 0.7 : R + 1));
     ctx.fillRect(cx + 2 - half, base + dy, half * 2 + 1, 1);
   }
-  const small = (z: string) => (z === 'xs' || z === 't' ? z : 's');
-  const name = tr.pal === 7 ? `rock_${tr.r < 2.9 ? 'xs' : tr.r < 3.6 ? 't' : 's'}`
-    : tr.pal === 6 ? `apple_${small(size[0])}`
-    : tr.pal >= 4 ? `${tr.pal === 5 ? 'spruce' : 'pine'}_${size[0]}` : `tree_${size[0]}${TREE_VARIETY[tr.pal] ?? '_green'}`;
+}
+
+export function drawTreeCanopy(ctx: CanvasRenderingContext2D, tr: Tree, screenX?: number, screenY?: number, zoom = 1, alpha = 1): void {
+  const name = treeSpriteName(tr);
   const [w, h] = frameSize(name);
-  drawSpr(ctx, name, cx - Math.floor(w / 2), base - h + 2, tr.id % 3 === 0);
+  const cx = screenX ?? Math.round(tr.x);
+  const base = screenY ?? Math.round(tr.y);
+  const x = cx - Math.round((w * zoom) / 2);
+  const y = base - Math.round((h - 2) * zoom);
+  if (alpha < 1) ctx.globalAlpha = alpha;
+  drawSpr(ctx, name, x, y, tr.id % 3 === 0, zoom);
+  if (alpha < 1) ctx.globalAlpha = 1;
 }

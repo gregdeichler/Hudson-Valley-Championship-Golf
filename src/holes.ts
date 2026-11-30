@@ -262,7 +262,7 @@ export const PUTT_GREEN: HoleDef = {
 };
 
 export const COURSES: Course[] = [
-  { id: 'vassar', name: 'VASSAR GOLF COURSE', short: 'VASSAR GC', town: 'POUGHKEEPSIE', holes: VASSAR },
+  { id: 'vassar', name: 'VASSAR GOLF COURSE', short: 'VASSAR GOLF', town: 'POUGHKEEPSIE', holes: VASSAR },
   ...MORE_COURSES,
   { id: 'practice', name: 'PRACTICE HOLES', short: 'PRACTICE', town: 'TEST RANGE', holes: PRACTICE },
 ];

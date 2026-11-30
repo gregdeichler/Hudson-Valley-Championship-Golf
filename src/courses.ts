@@ -189,7 +189,7 @@ const back = (st: Style): Style => ({ ...st, seed: st.seed + 50 });
 // Casperkill: Robert Trent Jones Sr., 1944, the old IBM Country Club. Rolling, tough greens,
 // par 3s over water, the Casper Kill winding through, geese everywhere.
 const CASPER_ST: Style = { seed: 400, width: 32, slope: 1.45, trees: { rough: 0.1, clearance: 8, scale: 1.3, autumn: 0.45 } };
-const CASPERKILL = course('casperkill', 'CASPERKILL GC - FRONT 9', 'CASPERKILL F9', 'POUGHKEEPSIE', CASPER_ST, [
+const CASPERKILL = course('casperkill', 'CASPERKILL - FRONT 9', 'CASPERKILL FRONT 9', 'POUGHKEEPSIE', CASPER_ST, [
     { name: 'SOUTH ROAD', par: 5, yards: 508, hcp: 11, shape: 'RL', fb: 2, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 46, h: 28 }] },
     { name: 'BIG BLUE', par: 4, yards: 416, hcp: 1, shape: 'L', turn: 24, haz: ['creek'], forest: 'corner', gb: 3 },
     { name: 'OVER THE KILL', par: 3, yards: 204, hcp: 9, haz: ['carry'], gb: 2 },
@@ -203,7 +203,7 @@ const CASPERKILL = course('casperkill', 'CASPERKILL GC - FRONT 9', 'CASPERKILL F
 
 // McCann Memorial: municipal parkland off Wilbur Blvd (W. F. Mitchell, 1972).
 const MCCANN_ST: Style = { seed: 500, width: 34, slope: 1.1, trees: { rough: 0.12, clearance: 9, scale: 1.25, autumn: 0.5 } };
-const MCCANN = course('mccann', 'MCCANN MEMORIAL - FRONT 9', 'MCCANN F9', 'POUGHKEEPSIE', MCCANN_ST, [
+const MCCANN = course('mccann', 'MCCANN MEMORIAL - FRONT 9', 'MCCANN FRONT 9', 'POUGHKEEPSIE', MCCANN_ST, [
     { name: 'WILBUR BLVD', par: 4, yards: 388, hcp: 9, shape: 'R', turn: 18, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 50, h: 30 }] },
     { name: 'THE TRUST', par: 5, yards: 499, hcp: 15, shape: 'LR', fb: 2 },
     { name: 'MITCHELL', par: 4, yards: 429, hcp: 1, shape: 'L', turn: 26, haz: ['pondLeft'], forest: 'corner' },
@@ -218,7 +218,7 @@ const MCCANN = course('mccann', 'MCCANN MEMORIAL - FRONT 9', 'MCCANN F9', 'POUGH
 // James Baird State Park: Robert Trent Jones Sr., 1948, laid out on flat old farmland.
 // Wide and open, long par 5s, barns and a silo, rows of pines.
 const BAIRD_ST: Style = { seed: 600, width: 40, slope: 0.9, trees: { rough: 0.05, clearance: 14, scale: 1.25, autumn: 0.35, pines: 0.4 } };
-const BAIRD = course('baird', 'JAMES BAIRD SP - FRONT 9', 'BAIRD F9', 'PLEASANT VALLEY', BAIRD_ST, [
+const BAIRD = course('baird', 'JAMES BAIRD PARK - FRONT 9', 'BAIRD FRONT 9', 'PLEASANT VALLEY', BAIRD_ST, [
     { name: 'FREEDOM ROAD', par: 4, yards: 402, hcp: 12, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 48, h: 28 }] },
     { name: 'THE FARM', par: 5, yards: 500, hcp: 8, shape: 'R', turn: 18, fb: 2, build: [{ kind: 'barn', at: 'green', side: 'R', w: 34, h: 28 }, { kind: 'silo', at: 'green', side: 'L', w: 12, h: 26 }] },
     { name: 'SHORT HOP', par: 3, yards: 126, hcp: 18, gb: 3 },
@@ -233,7 +233,7 @@ const BAIRD = course('baird', 'JAMES BAIRD SP - FRONT 9', 'BAIRD F9', 'PLEASANT 
 // Beekman, Taconic nine: in the Taconic foothills; narrow fairways and tricky water
 // (the 6th has water in front of the green). Pines and dogwoods.
 const BEEKMAN_ST: Style = { seed: 700, width: 26, slope: 1.2, trees: { rough: 0.16, clearance: 6, scale: 1.25, autumn: 0.4, pines: 0.3 } };
-const BEEKMAN = course('beekman', 'BEEKMAN - TACONIC NINE', 'BEEKMAN TACONIC', 'HOPEWELL JCT', BEEKMAN_ST, [
+const BEEKMAN = course('beekman', 'BEEKMAN - TACONIC NINE', 'BEEKMAN TACONIC', 'HOPEWELL JUNCTION', BEEKMAN_ST, [
     { name: 'STORMVILLE', par: 3, yards: 168, hcp: 5, gb: 2, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 48, h: 28 }] },
     { name: 'TACONIC', par: 5, yards: 454, hcp: 15, shape: 'RL', fb: 2, forest: 'both' },
     { name: 'THE NARROWS', par: 4, yards: 386, hcp: 7, width: 22, forest: 'both', haz: ['creek'] },
@@ -248,7 +248,7 @@ const BEEKMAN = course('beekman', 'BEEKMAN - TACONIC NINE', 'BEEKMAN TACONIC', '
 // Dinsmore (Mills-Norrie State Park): one of the oldest courses in the country, 1890s.
 // No water hazards; big old trees, the Hudson beyond the boundary and the Staatsburgh mansion.
 const DINSMORE_ST: Style = { seed: 800, width: 34, slope: 1.0, river: 'top', trees: { rough: 0.06, clearance: 10, scale: 1.35, autumn: 0.5 } };
-const DINSMORE = course('dinsmore', 'DINSMORE GC - FRONT 9', 'DINSMORE F9', 'STAATSBURG', DINSMORE_ST, [
+const DINSMORE = course('dinsmore', 'DINSMORE - FRONT 9', 'DINSMORE FRONT 9', 'STAATSBURG', DINSMORE_ST, [
     { name: 'ALBANY POST', par: 5, yards: 462, hcp: 11, shape: 'R', turn: 16, specimens: 2, build: [{ kind: 'clubhouse', at: 'tee', side: 'R', w: 44, h: 26 }] },
     { name: 'HUDSON VIEW', par: 3, yards: 138, hcp: 15, gb: 2 },
     { name: 'THE MANSION', par: 4, yards: 372, hcp: 5, shape: 'L', turn: 20, specimens: 2, build: [{ kind: 'mansion', at: 'green', side: 'R', w: 72, h: 36 }] },
@@ -263,7 +263,7 @@ const DINSMORE = course('dinsmore', 'DINSMORE GC - FRONT 9', 'DINSMORE F9', 'STA
 // ---------------------------------------------------------------- back nines
 
 // Casperkill holes 10-18 (blue tees). 18's yardage is the course total minus the other 17.
-const CASPERKILL_B = course('casperkill-back', 'CASPERKILL GC - BACK 9', 'CASPERKILL B9', 'POUGHKEEPSIE', back(CASPER_ST), [
+const CASPERKILL_B = course('casperkill-back', 'CASPERKILL - BACK 9', 'CASPERKILL BACK 9', 'POUGHKEEPSIE', back(CASPER_ST), [
   { name: 'THE TURN', par: 5, yards: 511, hcp: 6, shape: 'LR', fb: 2, build: [{ kind: 'clubhouse', at: 'tee', side: 'R', w: 46, h: 28 }] },
   { name: 'MONSTER', par: 4, yards: 445, hcp: 2, shape: 'R', turn: 22, forest: 'corner', haz: ['creek'] },
   { name: 'ISLAND VIEW', par: 3, yards: 208, hcp: 14, haz: ['carry'] },
@@ -276,7 +276,7 @@ const CASPERKILL_B = course('casperkill-back', 'CASPERKILL GC - BACK 9', 'CASPER
 ], 10);
 
 // McCann holes 10-18 (blue tees). 18's yardage is the course total minus the other 17.
-const MCCANN_B = course('mccann-back', 'MCCANN MEMORIAL - BACK 9', 'MCCANN B9', 'POUGHKEEPSIE', back(MCCANN_ST), [
+const MCCANN_B = course('mccann-back', 'MCCANN MEMORIAL - BACK 9', 'MCCANN BACK 9', 'POUGHKEEPSIE', back(MCCANN_ST), [
   { name: 'BACK OUT', par: 4, yards: 401, hcp: 2, shape: 'L', turn: 22, forest: 'corner', build: [{ kind: 'clubhouse', at: 'tee', side: 'R', w: 50, h: 30 }] },
   { name: 'OAK ALLEY', par: 4, yards: 399, hcp: 6, forest: 'both', specimens: 2 },
   { name: 'POND SHOT', par: 3, yards: 188, hcp: 14, haz: ['carry'] },
@@ -289,7 +289,7 @@ const MCCANN_B = course('mccann-back', 'MCCANN MEMORIAL - BACK 9', 'MCCANN B9', 
 ], 10);
 
 // James Baird holes 10-18 (blue tees); the par-5 13th is the course's hardest hole.
-const BAIRD_B = course('baird-back', 'JAMES BAIRD SP - BACK 9', 'BAIRD B9', 'PLEASANT VALLEY', back(BAIRD_ST), [
+const BAIRD_B = course('baird-back', 'JAMES BAIRD PARK - BACK 9', 'BAIRD BACK 9', 'PLEASANT VALLEY', back(BAIRD_ST), [
   { name: 'SILO VIEW', par: 5, yards: 537, hcp: 7, shape: 'R', turn: 16, fb: 2, build: [{ kind: 'silo', at: 'tee', side: 'L', w: 12, h: 26 }] },
   { name: 'CORNFIELD', par: 4, yards: 398, hcp: 11, shape: 'L', turn: 18 },
   { name: 'LONG THREE', par: 3, yards: 216, hcp: 5, gb: 3 },
@@ -302,7 +302,7 @@ const BAIRD_B = course('baird-back', 'JAMES BAIRD SP - BACK 9', 'BAIRD B9', 'PLE
 ], 10);
 
 // Beekman's Valley nine: rolling, with one of the country's largest oak trees on the 6th.
-const BEEKMAN_V = course('beekman-valley', 'BEEKMAN - VALLEY NINE', 'BEEKMAN VALLEY', 'HOPEWELL JCT', { ...BEEKMAN_ST, seed: 720, width: 30 }, [
+const BEEKMAN_V = course('beekman-valley', 'BEEKMAN - VALLEY NINE', 'BEEKMAN VALLEY', 'HOPEWELL JUNCTION', { ...BEEKMAN_ST, seed: 720, width: 30 }, [
   { name: 'VALLEY ROAD', par: 4, yards: 384, hcp: 5, shape: 'R', turn: 18, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 48, h: 28 }] },
   { name: 'LONG CARRY', par: 3, yards: 217, hcp: 13, haz: ['carry'] },
   { name: 'ROLLER', par: 5, yards: 473, hcp: 11, shape: 'LR', fb: 2 },
@@ -316,7 +316,7 @@ const BEEKMAN_V = course('beekman-valley', 'BEEKMAN - VALLEY NINE', 'BEEKMAN VAL
 
 // Beekman's Highland nine climbs over 500 feet toward Stormville Mountain; the par-3 4th,
 // lined with dogwoods, is the signature hole. Handicaps estimated (not on the sources found).
-const BEEKMAN_H = course('beekman-highland', 'BEEKMAN - HIGHLAND NINE', 'BEEKMAN HIGHLAND', 'HOPEWELL JCT', { ...BEEKMAN_ST, seed: 740, width: 28, trees: { rough: 0.14, clearance: 6, scale: 1.25, autumn: 0.5, pines: 0.25 } }, [
+const BEEKMAN_H = course('beekman-highland', 'BEEKMAN - HIGHLAND NINE', 'BEEKMAN HIGHLAND', 'HOPEWELL JUNCTION', { ...BEEKMAN_ST, seed: 740, width: 28, trees: { rough: 0.14, clearance: 6, scale: 1.25, autumn: 0.5, pines: 0.25 } }, [
   { name: 'FIRST CLIMB', par: 4, yards: 343, hcp: 9, shape: 'L', turn: 18, build: [{ kind: 'clubhouse', at: 'tee', side: 'R', w: 48, h: 28 }] },
   { name: 'SWITCHBACK', par: 4, yards: 302, hcp: 13, shape: 'R', turn: 34, forest: 'corner' },
   { name: 'HIGH ROAD', par: 5, yards: 510, hcp: 5, shape: 'LR', fb: 2 },
@@ -330,7 +330,7 @@ const BEEKMAN_H = course('beekman-highland', 'BEEKMAN - HIGHLAND NINE', 'BEEKMAN
 
 // Dinsmore holes 10-18: pars and handicaps from the scorecard; yardages approximate
 // (the forward-tee yardages scaled to the regulation tees' back-nine total).
-const DINSMORE_B = course('dinsmore-back', 'DINSMORE GC - BACK 9', 'DINSMORE B9', 'STAATSBURG', back(DINSMORE_ST), [
+const DINSMORE_B = course('dinsmore-back', 'DINSMORE - BACK 9', 'DINSMORE BACK 9', 'STAATSBURG', back(DINSMORE_ST), [
   { name: 'RIVER ROAD', par: 4, yards: 408, hcp: 8, shape: 'L', turn: 16, specimens: 2 },
   { name: 'OLD ELM', par: 4, yards: 340, hcp: 6, specimens: 3 },
   { name: 'MILLS', par: 5, yards: 489, hcp: 12, shape: 'RL', fb: 2 },
@@ -421,7 +421,7 @@ const CENTENNIAL = course('centennial', 'CENTENNIAL - FAIRWAYS NINE', 'CENTENNIA
 
 // Trump National Hudson Valley, Hopewell Junction (formerly Branton Woods): a former bison farm
 // with three lakes and lots of bunkers.
-const TRUMP_HV = course('trumphv', 'TRUMP NATIONAL HUDSON VALLEY', 'TRUMP NATL HV', 'HOPEWELL JCT',
+const TRUMP_HV = course('trumphv', 'TRUMP NATIONAL HUDSON VALLEY', 'TRUMP NATIONAL', 'HOPEWELL JUNCTION',
   { seed: 1400, width: 34, slope: 1.3, trees: { rough: 0.08, clearance: 10, scale: 1.3, autumn: 0.45 } }, [
   { name: 'STORMVILLE RD', par: 4, yards: 406, hcp: 5, fb: 2, gb: 3, build: [{ kind: 'clubhouse', at: 'tee', side: 'L', w: 56, h: 32 }] },
   { name: 'BISON FARM', par: 5, yards: 562, hcp: 1, shape: 'LR', fb: 3, haz: ['pondLeft'] },
