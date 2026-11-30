@@ -1,0 +1,48 @@
+# HV Championship Golf — Version 2.0 Roadmap
+
+Version **1.6.0** introduced the first OpenStreetMap + DEM surveyed course (**Vassar Golf Course**), free-drop cart/road relief, baked tree rendering, and smooth 60 FPS replay capture. Version **2.0** builds on that foundation to bring real-course fidelity, full terrain physics, career progression, and multiplayer competition across the Hudson Valley.
+
+---
+
+## 1. Surveyed Hudson Valley Course Rollout (OSM + DEM Pipeline)
+
+- **Multi-Course Importer:** Generalize `scripts/import_osm_vassar.py` into a reusable CLI pipeline driven by per-course configs (`scripts/courses/*.json`) with automatic polygon simplification, creek/pond matching, bunker isolation, and DEM sampling.
+- **Wave 1 — Dutchess County (Surveyed Front & Back 9s):**
+  - Casperkill Golf Club (`casperkill`, `casperkill-back`)
+  - McCann Memorial Golf Course (`mccann`, `mccann-back`)
+  - James Baird State Park (`baird`, `baird-back`)
+  - Beekman Golf Course (`beekman`, `beekman-valley`, `beekman-highland`)
+  - Dinsmore Golf Course (`dinsmore`, `dinsmore-back`)
+  - The Links at Union Vale (`unionvale`) & Red Hook Golf Club (`redhook`)
+- **Wave 2 — Ulster, Orange & Putnam Counties:**
+  - Apple Greens (`applegreens`), Wiltwyck Golf Club (`wiltwyck`), Centennial Golf Club (`centennial`), Trump National Hudson Valley (`trumphv`), Stony Ford (`stonyford`), and The Powelton Club (`powelton`).
+- **Interactive Yardage Book & Map View Overlays:** Toggleable flyover distances to bunkers, water carries, dogleg corners, and green front/middle/back depths.
+
+## 2. Full-Hole 3D Elevation & Course Conditions
+
+- **Full-Hole DEM Elevation Grids:** Extend terrain elevation beyond greens to fairways, tees, and approaches so real uphill/downhill yardages play true to topography.
+- **Elevation Carry & Lie Mechanics:**
+  - Uphill/downhill carry adjustment (`+1Y` / `-1Y` per yard of elevation change) with HUD elevation callouts on approach shots.
+  - Sidehill/uphill/downhill lie effects that naturally nudge draw/fade tendency and launch trajectory.
+- **Dynamic Course Conditions & Weather:** Morning dew vs. firm afternoon greens, wind gusts, and Hudson Valley seasonal look switches (Spring Bloom, Summer Lush, Peak Foliage, Crisp Links).
+
+## 3. Clubhouse, Custom Bag & Tour Career Mode
+
+- **Tee Box Selection & Handicap Index:** Playable Red / White / Blue / Championship tees with authentic course ratings and slopes per venue.
+- **Customizable 14-Club Bag:** Choose driver/3W/hybrid/long-iron/wedge setups in the clubhouse locker to match strategy and course length.
+- **Hudson Valley Tour Season:** Multi-event Cup standings against AI tour rivals, cut lines, match-play playoffs, and Trophy Room unlockables.
+- **Strokes Gained & Dispersion Breakdown:** Expand `MY STATS` with driving accuracy patterns, approach proximity, scrambling %, and strokes gained off-the-tee / approach / putting.
+- **Real Local Rules Engine:** Red vs. yellow penalty stakes, provisional balls off the tee, ground under repair, and configurable course-by-course free-drop features (roads, paths, immovable obstructions).
+
+## 4. Social, Ghost Rounds & Live Multiplayer
+
+- **Leaderboard Ghost Replays:** Race against ghost ball trajectories pulled from top rounds on `https://hvgolf.thedeichlers.com`.
+- **Weekly Hudson Valley Open:** Rotating featured surveyed course + deterministic pin locations and winds with dedicated tournament boards.
+- **Pass-and-Play & Live Rooms:** 2–4 player local foursomes plus optional WebSocket multiplayer rooms synced through the Node leaderboard server.
+- **Broadcast Shot Tracer:** TV-style apex/carry/ball-speed tracer overlay in Shot Replay GIF exports.
+
+## 5. Hudson Valley Landmarks & Mobile Polish
+
+- **Custom Regional Pixel Art:** Hand-crafted landmark buildings and scenery sprites (Vassar's Kenyon Hall & Athletics Center, Hudson River bridges, Red Hook apple orchards, Dutchess stone walls, covered bridges).
+- **One-Handed & Portrait Mobile Layout:** Optional thumb-friendly meter controls, haptic feedback tuning on impact and lip-outs, and wake-lock during rounds.
+- **Accessibility:** Colorblind-safe green slope grid/particle palettes and high-contrast HUD text toggles.

@@ -1,12 +1,15 @@
 import { MORE_COURSES } from './courses';
+import { VASSAR_OSM } from './vassar_osm';
 // Course + hole definitions. Units are yards; 1 yard = 1 pixel at normal zoom.
 // x grows to the right (toward the green on most holes), y grows downward.
 
 export interface Pt { x: number; y: number }
 export interface Ell { x: number; y: number; rx: number; ry: number }
 export interface Bump { x: number; y: number; r: number; h: number }
-export interface Line { pts: [number, number][]; width: number }
+export interface Line { pts: [number, number][]; width: number; freeDrop?: boolean }
+export type Poly = [number, number][];
 export interface Building { x: number; y: number; w: number; h: number; kind: 'brick' | 'fieldhouse' | 'house' | 'clubhouse' | 'barn' | 'silo' | 'mansion' }
+export interface BuildingPoly { poly: Poly; kind: Building['kind'] }
 
 export interface HoleDef {
   name: string;
@@ -45,6 +48,14 @@ export interface HoleDef {
   slope: { gx: number; gy: number; bumps: Bump[] };
   /** A river beyond the out-of-bounds line along one edge (scenery). */
   river?: 'top' | 'bottom';
+  /** Optional exact surveyed polygon geometry (e.g. imported from OpenStreetMap). */
+  fairwayPolys?: Poly[];
+  greenPoly?: Poly;
+  bunkerPolys?: Poly[];
+  waterPolys?: Poly[];
+  teePolys?: Poly[];
+  forestPolys?: Poly[];
+  buildingPolys?: BuildingPoly[];
 }
 
 export interface Course {
@@ -58,146 +69,10 @@ export interface Course {
 }
 
 // ---------------------------------------------------------------------------
-// Vassar Golf Course, Poughkeepsie. Real pars and white-tee yardages
-// (par 34, 2,514 yds). Hole shapes are "inspired by" (not surveyed): a short,
-// tree-lined parkland nine on the Vassar College campus beside Walker Field House.
+// Vassar Golf Course, Poughkeepsie (surveyed OpenStreetMap geometry + real
+// pars, white-tee yardages, handicaps, and DEM-derived green slopes).
 // ---------------------------------------------------------------------------
-const VASSAR_TREES = { rough: 0.12, clearance: 6, scale: 1.3, autumn: 0.3 };
-
-const VASSAR: HoleDef[] = [
-  {
-    name: 'FIELD HOUSE', par: 4, yards: 277, hcp: 13, w: 372, h: 210, seed: 101,
-    tee: { x: 44, y: 118 },
-    fairway: [{ pts: [[76, 118], [150, 112], [212, 120], [264, 134]], width: 30 }],
-    green: { x: 316, y: 138, rx: 13, ry: 11 },
-    pins: [{ x: 320, y: 134 }, { x: 310, y: 143 }, { x: 323, y: 142 }],
-    bunkers: [{ x: 298, y: 124, rx: 6, ry: 4 }, { x: 310, y: 155, rx: 8, ry: 4 }, { x: 334, y: 140, rx: 4, ry: 6 }],
-    water: [],
-    buildings: [{ x: 4, y: 36, w: 30, h: 52, kind: 'fieldhouse' }],
-    paths: [{ pts: [[50, 128], [110, 142], [210, 148], [296, 168], [346, 168]], width: 2 }],
-    forests: [],
-    specimens: [[196, 92, 6], [246, 158, 5]],
-    trees: VASSAR_TREES,
-    slope: { gx: 0.012, gy: -0.006, bumps: [{ x: 321, y: 134, r: 5, h: 0.15 }] },
-  },
-  {
-    name: 'RAYMOND AVE', par: 4, yards: 269, hcp: 17, w: 350, h: 210, seed: 102,
-    tee: { x: 38, y: 108 },
-    fairway: [{ pts: [[70, 108], [180, 104], [266, 102]], width: 36 }],
-    green: { x: 296, y: 102, rx: 14, ry: 12 },
-    pins: [{ x: 300, y: 98 }, { x: 290, y: 107 }, { x: 304, y: 106 }],
-    bunkers: [{ x: 252, y: 124, rx: 9, ry: 4 }, { x: 314, y: 89, rx: 5, ry: 5 }],
-    water: [],
-    roads: [{ pts: [[0, 12], [350, 10]], width: 12 }],
-    buildings: [],
-    paths: [{ pts: [[44, 118], [140, 138], [240, 140], [320, 124]], width: 2 }],
-    forests: [],
-    specimens: [[150, 80, 6]],
-    trees: VASSAR_TREES,
-    slope: { gx: -0.01, gy: 0.01, bumps: [{ x: 292, y: 98, r: 5, h: 0.12 }] },
-  },
-  {
-    name: 'THE KILL', par: 3, yards: 117, hcp: 15, w: 320, h: 190, seed: 103,
-    tee: { x: 72, y: 98 },
-    fairway: [{ pts: [[160, 96], [172, 95]], width: 16 }],
-    green: { x: 188, y: 94, rx: 11, ry: 9 },
-    pins: [{ x: 191, y: 91 }, { x: 184, y: 98 }, { x: 194, y: 98 }],
-    bunkers: [{ x: 178, y: 107, rx: 7, ry: 3 }, { x: 201, y: 84, rx: 4, ry: 4 }],
-    water: [],
-    creeks: [{ pts: [[122, 0], [130, 50], [125, 100], [134, 145], [128, 190]], width: 6 }],
-    paths: [{ pts: [[78, 108], [124, 116], [170, 116], [210, 112]], width: 2 }],
-    forests: [],
-    trees: VASSAR_TREES,
-    slope: { gx: 0.014, gy: 0.01, bumps: [{ x: 192, y: 92, r: 4, h: -0.12 }] },
-  },
-  {
-    name: 'WING FARM', par: 4, yards: 377, hcp: 5, w: 440, h: 280, seed: 104,
-    tee: { x: 38, y: 232 },
-    fairway: [{ pts: [[70, 230], [188, 222], [258, 198], [318, 152], [352, 116]], width: 32 }],
-    green: { x: 380, y: 98, rx: 14, ry: 11 },
-    pins: [{ x: 384, y: 94 }, { x: 374, y: 102 }, { x: 388, y: 103 }],
-    bunkers: [{ x: 360, y: 114, rx: 6, ry: 4 }, { x: 396, y: 82, rx: 6, ry: 4 }],
-    water: [],
-    creeks: [{ pts: [[330, 280], [285, 204], [255, 152], [230, 110]], width: 6 }],
-    paths: [{ pts: [[46, 242], [190, 246], [300, 224], [366, 150], [410, 120]], width: 2 }],
-    forests: [{ x: 210, y: 120, rx: 56, ry: 38 }],
-    trees: VASSAR_TREES,
-    slope: { gx: 0.01, gy: 0.012, bumps: [{ x: 380, y: 96, r: 6, h: 0.18 }] },
-  },
-  {
-    name: 'BLODGETT', par: 4, yards: 313, hcp: 9, w: 410, h: 236, seed: 105,
-    tee: { x: 38, y: 92 },
-    fairway: [{ pts: [[70, 94], [168, 100], [236, 120], [292, 144]], width: 30 }],
-    green: { x: 336, y: 156, rx: 13, ry: 11 },
-    pins: [{ x: 340, y: 152 }, { x: 330, y: 160 }, { x: 342, y: 161 }],
-    bunkers: [{ x: 204, y: 86, rx: 9, ry: 4 }, { x: 232, y: 142, rx: 8, ry: 4 }, { x: 320, y: 172, rx: 7, ry: 3 }, { x: 353, y: 146, rx: 4, ry: 5 }],
-    water: [],
-    buildings: [{ x: 34, y: 202, w: 64, h: 30, kind: 'brick' }, { x: 118, y: 206, w: 40, h: 26, kind: 'brick' }],
-    paths: [{ pts: [[44, 82], [140, 74], [250, 92], [360, 128]], width: 2 }],
-    forests: [],
-    specimens: [[150, 124, 6]],
-    trees: VASSAR_TREES,
-    slope: { gx: -0.012, gy: -0.012, bumps: [{ x: 332, y: 158, r: 5, h: 0.14 }] },
-  },
-  {
-    name: 'SKATING POND', par: 3, yards: 161, hcp: 7, w: 330, h: 200, seed: 106,
-    tee: { x: 50, y: 110 },
-    fairway: [{ pts: [[180, 104], [194, 102]], width: 18 }],
-    green: { x: 210, y: 100, rx: 13, ry: 11 },
-    pins: [{ x: 214, y: 96 }, { x: 204, y: 104 }, { x: 217, y: 105 }],
-    bunkers: [{ x: 226, y: 114, rx: 5, ry: 4 }, { x: 208, y: 84, rx: 8, ry: 3 }],
-    water: [{ x: 168, y: 124, rx: 24, ry: 15 }],
-    paths: [{ pts: [[56, 120], [110, 150], [190, 150], [240, 128]], width: 2 }],
-    forests: [],
-    trees: VASSAR_TREES,
-    slope: { gx: 0.012, gy: 0, bumps: [{ x: 206, y: 102, r: 5, h: -0.14 }] },
-  },
-  {
-    name: 'THE OAKS', par: 4, yards: 300, hcp: 11, w: 380, h: 210, seed: 107,
-    tee: { x: 38, y: 104 },
-    fairway: [{ pts: [[70, 104], [300, 104]], width: 26 }],
-    green: { x: 330, y: 104, rx: 12, ry: 10 },
-    pins: [{ x: 334, y: 100 }, { x: 325, y: 108 }, { x: 337, y: 108 }],
-    bunkers: [{ x: 312, y: 118, rx: 6, ry: 3 }, { x: 346, y: 92, rx: 4, ry: 4 }],
-    water: [],
-    paths: [{ pts: [[44, 114], [160, 130], [280, 130], [350, 118]], width: 2 }],
-    forests: [],
-    specimens: [[176, 85, 6], [238, 124, 6], [120, 124, 5]],
-    trees: { ...VASSAR_TREES, rough: 0.2, clearance: 4 },
-    slope: { gx: 0.014, gy: -0.01, bumps: [{ x: 334, y: 102, r: 4, h: 0.12 }] },
-  },
-  {
-    name: 'KENYON', par: 4, yards: 331, hcp: 3, w: 400, h: 270, seed: 108,
-    tee: { x: 38, y: 74 },
-    fairway: [{ pts: [[70, 76], [168, 80], [226, 96], [264, 132], [288, 176], [300, 196]], width: 28 }],
-    green: { x: 314, y: 220, rx: 13, ry: 11 },
-    pins: [{ x: 318, y: 216 }, { x: 308, y: 224 }, { x: 320, y: 225 }],
-    bunkers: [{ x: 252, y: 92, rx: 9, ry: 4 }, { x: 298, y: 224, rx: 5, ry: 4 }, { x: 330, y: 236, rx: 6, ry: 3 }],
-    water: [],
-    buildings: [{ x: 296, y: 6, w: 72, h: 28, kind: 'brick' }],
-    paths: [{ pts: [[44, 64], [170, 62], [270, 90], [318, 150], [346, 210]], width: 2 }],
-    forests: [{ x: 196, y: 168, rx: 52, ry: 40 }],
-    specimens: [[234, 128, 6]],
-    trees: VASSAR_TREES,
-    slope: { gx: -0.01, gy: 0.014, bumps: [{ x: 316, y: 218, r: 5, h: 0.16 }] },
-  },
-  {
-    name: 'HOMEWARD', par: 4, yards: 369, hcp: 1, w: 420, h: 280, seed: 109,
-    tee: { x: 38, y: 222 },
-    fairway: [{ pts: [[70, 222], [170, 218], [236, 206], [280, 172], [306, 128], [318, 92]], width: 30 }],
-    green: { x: 326, y: 66, rx: 15, ry: 12 },
-    pins: [{ x: 330, y: 62 }, { x: 320, y: 70 }, { x: 334, y: 71 }],
-    bunkers: [{ x: 266, y: 228, rx: 9, ry: 4 }, { x: 310, y: 54, rx: 6, ry: 4 }, { x: 344, y: 78, rx: 5, ry: 4 }],
-    water: [],
-    creeks: [{ pts: [[150, 280], [156, 236], [148, 190], [158, 140], [150, 90]], width: 6 }],
-    buildings: [{ x: 360, y: 22, w: 46, h: 60, kind: 'fieldhouse' }],
-    paths: [{ pts: [[44, 234], [170, 240], [262, 232], [312, 186], [346, 120], [352, 92]], width: 2 }],
-    forests: [{ x: 216, y: 118, rx: 50, ry: 42 }],
-    specimens: [[268, 140, 6]],
-    trees: VASSAR_TREES,
-    slope: { gx: 0.012, gy: 0.01, bumps: [{ x: 330, y: 62, r: 6, h: 0.2 }] },
-  },
-];
+const VASSAR: HoleDef[] = VASSAR_OSM;
 
 // Greybox "feel" holes from the first prototype.
 const PRACTICE: HoleDef[] = [
