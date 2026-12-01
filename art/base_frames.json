@@ -1,0 +1,1622 @@
+{
+  "apple_s": [
+    285,
+    34,
+    17,
+    19
+  ],
+  "apple_t": [
+    153,
+    58,
+    15,
+    16
+  ],
+  "apple_xs": [
+    225,
+    58,
+    13,
+    14
+  ],
+  "ball": [
+    409,
+    140,
+    4,
+    4
+  ],
+  "ball_small": [
+    424,
+    140,
+    2,
+    2
+  ],
+  "body_avg_address": [
+    481,
+    0,
+    16,
+    23
+  ],
+  "body_avg_finish": [
+    51,
+    34,
+    16,
+    23
+  ],
+  "body_avg_half": [
+    0,
+    34,
+    16,
+    23
+  ],
+  "body_avg_impact": [
+    34,
+    34,
+    16,
+    23
+  ],
+  "body_avg_top": [
+    17,
+    34,
+    16,
+    23
+  ],
+  "body_slim_address": [
+    396,
+    0,
+    16,
+    23
+  ],
+  "body_slim_finish": [
+    464,
+    0,
+    16,
+    23
+  ],
+  "body_slim_half": [
+    413,
+    0,
+    16,
+    23
+  ],
+  "body_slim_impact": [
+    447,
+    0,
+    16,
+    23
+  ],
+  "body_slim_top": [
+    430,
+    0,
+    16,
+    23
+  ],
+  "body_stocky_address": [
+    68,
+    34,
+    16,
+    23
+  ],
+  "body_stocky_finish": [
+    136,
+    34,
+    16,
+    23
+  ],
+  "body_stocky_half": [
+    85,
+    34,
+    16,
+    23
+  ],
+  "body_stocky_impact": [
+    119,
+    34,
+    16,
+    23
+  ],
+  "body_stocky_top": [
+    102,
+    34,
+    16,
+    23
+  ],
+  "cup": [
+    414,
+    140,
+    5,
+    3
+  ],
+  "deep_rough": [
+    408,
+    34,
+    16,
+    16
+  ],
+  "deer_graze_0": [
+    102,
+    140,
+    16,
+    12
+  ],
+  "deer_graze_1": [
+    119,
+    140,
+    16,
+    12
+  ],
+  "deer_run_0": [
+    136,
+    140,
+    16,
+    12
+  ],
+  "deer_run_1": [
+    153,
+    140,
+    16,
+    12
+  ],
+  "deer_walk_0": [
+    34,
+    140,
+    16,
+    12
+  ],
+  "deer_walk_1": [
+    51,
+    140,
+    16,
+    12
+  ],
+  "deer_walk_2": [
+    68,
+    140,
+    16,
+    12
+  ],
+  "deer_walk_3": [
+    85,
+    140,
+    16,
+    12
+  ],
+  "door": [
+    316,
+    140,
+    5,
+    5
+  ],
+  "fairway_a": [
+    425,
+    34,
+    16,
+    16
+  ],
+  "fairway_b": [
+    442,
+    34,
+    16,
+    16
+  ],
+  "fescue": [
+    136,
+    58,
+    16,
+    16
+  ],
+  "flag_0": [
+    289,
+    140,
+    8,
+    6
+  ],
+  "flag_1": [
+    298,
+    140,
+    8,
+    6
+  ],
+  "flag_2": [
+    307,
+    140,
+    8,
+    6
+  ],
+  "fringe": [
+    459,
+    34,
+    16,
+    16
+  ],
+  "goose_fly_0": [
+    207,
+    140,
+    14,
+    10
+  ],
+  "goose_fly_1": [
+    222,
+    140,
+    14,
+    10
+  ],
+  "goose_idle_0": [
+    170,
+    140,
+    10,
+    11
+  ],
+  "goose_idle_1": [
+    181,
+    140,
+    10,
+    11
+  ],
+  "green": [
+    476,
+    34,
+    16,
+    16
+  ],
+  "groundhog_0": [
+    249,
+    140,
+    9,
+    8
+  ],
+  "groundhog_1": [
+    259,
+    140,
+    9,
+    8
+  ],
+  "groundhog_2": [
+    269,
+    140,
+    9,
+    8
+  ],
+  "head_afro_beard_cap_f": [
+    374,
+    127,
+    16,
+    12
+  ],
+  "head_afro_beard_cap_t": [
+    391,
+    127,
+    16,
+    12
+  ],
+  "head_afro_beard_none_f": [
+    340,
+    127,
+    16,
+    12
+  ],
+  "head_afro_beard_none_t": [
+    357,
+    127,
+    16,
+    12
+  ],
+  "head_afro_beard_visor_f": [
+    408,
+    127,
+    16,
+    12
+  ],
+  "head_afro_beard_visor_t": [
+    425,
+    127,
+    16,
+    12
+  ],
+  "head_afro_goatee_cap_f": [
+    476,
+    127,
+    16,
+    12
+  ],
+  "head_afro_goatee_cap_t": [
+    493,
+    127,
+    16,
+    12
+  ],
+  "head_afro_goatee_none_f": [
+    442,
+    127,
+    16,
+    12
+  ],
+  "head_afro_goatee_none_t": [
+    459,
+    127,
+    16,
+    12
+  ],
+  "head_afro_goatee_visor_f": [
+    0,
+    140,
+    16,
+    12
+  ],
+  "head_afro_goatee_visor_t": [
+    17,
+    140,
+    16,
+    12
+  ],
+  "head_afro_mustache_cap_f": [
+    272,
+    127,
+    16,
+    12
+  ],
+  "head_afro_mustache_cap_t": [
+    289,
+    127,
+    16,
+    12
+  ],
+  "head_afro_mustache_none_f": [
+    238,
+    127,
+    16,
+    12
+  ],
+  "head_afro_mustache_none_t": [
+    255,
+    127,
+    16,
+    12
+  ],
+  "head_afro_mustache_visor_f": [
+    306,
+    127,
+    16,
+    12
+  ],
+  "head_afro_mustache_visor_t": [
+    323,
+    127,
+    16,
+    12
+  ],
+  "head_afro_none_cap_f": [
+    170,
+    127,
+    16,
+    12
+  ],
+  "head_afro_none_cap_t": [
+    187,
+    127,
+    16,
+    12
+  ],
+  "head_afro_none_none_f": [
+    136,
+    127,
+    16,
+    12
+  ],
+  "head_afro_none_none_t": [
+    153,
+    127,
+    16,
+    12
+  ],
+  "head_afro_none_visor_f": [
+    204,
+    127,
+    16,
+    12
+  ],
+  "head_afro_none_visor_t": [
+    221,
+    127,
+    16,
+    12
+  ],
+  "head_bald_beard_cap_f": [
+    170,
+    101,
+    16,
+    12
+  ],
+  "head_bald_beard_cap_t": [
+    187,
+    101,
+    16,
+    12
+  ],
+  "head_bald_beard_none_f": [
+    136,
+    101,
+    16,
+    12
+  ],
+  "head_bald_beard_none_t": [
+    153,
+    101,
+    16,
+    12
+  ],
+  "head_bald_beard_visor_f": [
+    204,
+    101,
+    16,
+    12
+  ],
+  "head_bald_beard_visor_t": [
+    221,
+    101,
+    16,
+    12
+  ],
+  "head_bald_goatee_cap_f": [
+    272,
+    101,
+    16,
+    12
+  ],
+  "head_bald_goatee_cap_t": [
+    289,
+    101,
+    16,
+    12
+  ],
+  "head_bald_goatee_none_f": [
+    238,
+    101,
+    16,
+    12
+  ],
+  "head_bald_goatee_none_t": [
+    255,
+    101,
+    16,
+    12
+  ],
+  "head_bald_goatee_visor_f": [
+    306,
+    101,
+    16,
+    12
+  ],
+  "head_bald_goatee_visor_t": [
+    323,
+    101,
+    16,
+    12
+  ],
+  "head_bald_mustache_cap_f": [
+    68,
+    101,
+    16,
+    12
+  ],
+  "head_bald_mustache_cap_t": [
+    85,
+    101,
+    16,
+    12
+  ],
+  "head_bald_mustache_none_f": [
+    34,
+    101,
+    16,
+    12
+  ],
+  "head_bald_mustache_none_t": [
+    51,
+    101,
+    16,
+    12
+  ],
+  "head_bald_mustache_visor_f": [
+    102,
+    101,
+    16,
+    12
+  ],
+  "head_bald_mustache_visor_t": [
+    119,
+    101,
+    16,
+    12
+  ],
+  "head_bald_none_cap_f": [
+    476,
+    88,
+    16,
+    12
+  ],
+  "head_bald_none_cap_t": [
+    493,
+    88,
+    16,
+    12
+  ],
+  "head_bald_none_none_f": [
+    442,
+    88,
+    16,
+    12
+  ],
+  "head_bald_none_none_t": [
+    459,
+    88,
+    16,
+    12
+  ],
+  "head_bald_none_visor_f": [
+    0,
+    101,
+    16,
+    12
+  ],
+  "head_bald_none_visor_t": [
+    17,
+    101,
+    16,
+    12
+  ],
+  "head_bun_beard_cap_f": [
+    68,
+    114,
+    16,
+    12
+  ],
+  "head_bun_beard_cap_t": [
+    85,
+    114,
+    16,
+    12
+  ],
+  "head_bun_beard_none_f": [
+    34,
+    114,
+    16,
+    12
+  ],
+  "head_bun_beard_none_t": [
+    51,
+    114,
+    16,
+    12
+  ],
+  "head_bun_beard_visor_f": [
+    102,
+    114,
+    16,
+    12
+  ],
+  "head_bun_beard_visor_t": [
+    119,
+    114,
+    16,
+    12
+  ],
+  "head_bun_goatee_cap_f": [
+    170,
+    114,
+    16,
+    12
+  ],
+  "head_bun_goatee_cap_t": [
+    187,
+    114,
+    16,
+    12
+  ],
+  "head_bun_goatee_none_f": [
+    136,
+    114,
+    16,
+    12
+  ],
+  "head_bun_goatee_none_t": [
+    153,
+    114,
+    16,
+    12
+  ],
+  "head_bun_goatee_visor_f": [
+    204,
+    114,
+    16,
+    12
+  ],
+  "head_bun_goatee_visor_t": [
+    221,
+    114,
+    16,
+    12
+  ],
+  "head_bun_mustache_cap_f": [
+    476,
+    101,
+    16,
+    12
+  ],
+  "head_bun_mustache_cap_t": [
+    493,
+    101,
+    16,
+    12
+  ],
+  "head_bun_mustache_none_f": [
+    442,
+    101,
+    16,
+    12
+  ],
+  "head_bun_mustache_none_t": [
+    459,
+    101,
+    16,
+    12
+  ],
+  "head_bun_mustache_visor_f": [
+    0,
+    114,
+    16,
+    12
+  ],
+  "head_bun_mustache_visor_t": [
+    17,
+    114,
+    16,
+    12
+  ],
+  "head_bun_none_cap_f": [
+    374,
+    101,
+    16,
+    12
+  ],
+  "head_bun_none_cap_t": [
+    391,
+    101,
+    16,
+    12
+  ],
+  "head_bun_none_none_f": [
+    340,
+    101,
+    16,
+    12
+  ],
+  "head_bun_none_none_t": [
+    357,
+    101,
+    16,
+    12
+  ],
+  "head_bun_none_visor_f": [
+    408,
+    101,
+    16,
+    12
+  ],
+  "head_bun_none_visor_t": [
+    425,
+    101,
+    16,
+    12
+  ],
+  "head_buzz_beard_cap_f": [
+    374,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_beard_cap_t": [
+    391,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_beard_none_f": [
+    340,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_beard_none_t": [
+    357,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_beard_visor_f": [
+    408,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_beard_visor_t": [
+    425,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_goatee_cap_f": [
+    476,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_goatee_cap_t": [
+    493,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_goatee_none_f": [
+    442,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_goatee_none_t": [
+    459,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_goatee_visor_f": [
+    0,
+    88,
+    16,
+    12
+  ],
+  "head_buzz_goatee_visor_t": [
+    17,
+    88,
+    16,
+    12
+  ],
+  "head_buzz_mustache_cap_f": [
+    272,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_mustache_cap_t": [
+    289,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_mustache_none_f": [
+    238,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_mustache_none_t": [
+    255,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_mustache_visor_f": [
+    306,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_mustache_visor_t": [
+    323,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_none_cap_f": [
+    170,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_none_cap_t": [
+    187,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_none_none_f": [
+    136,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_none_none_t": [
+    153,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_none_visor_f": [
+    204,
+    75,
+    16,
+    12
+  ],
+  "head_buzz_none_visor_t": [
+    221,
+    75,
+    16,
+    12
+  ],
+  "head_long_beard_cap_f": [
+    272,
+    88,
+    16,
+    12
+  ],
+  "head_long_beard_cap_t": [
+    289,
+    88,
+    16,
+    12
+  ],
+  "head_long_beard_none_f": [
+    238,
+    88,
+    16,
+    12
+  ],
+  "head_long_beard_none_t": [
+    255,
+    88,
+    16,
+    12
+  ],
+  "head_long_beard_visor_f": [
+    306,
+    88,
+    16,
+    12
+  ],
+  "head_long_beard_visor_t": [
+    323,
+    88,
+    16,
+    12
+  ],
+  "head_long_goatee_cap_f": [
+    374,
+    88,
+    16,
+    12
+  ],
+  "head_long_goatee_cap_t": [
+    391,
+    88,
+    16,
+    12
+  ],
+  "head_long_goatee_none_f": [
+    340,
+    88,
+    16,
+    12
+  ],
+  "head_long_goatee_none_t": [
+    357,
+    88,
+    16,
+    12
+  ],
+  "head_long_goatee_visor_f": [
+    408,
+    88,
+    16,
+    12
+  ],
+  "head_long_goatee_visor_t": [
+    425,
+    88,
+    16,
+    12
+  ],
+  "head_long_mustache_cap_f": [
+    170,
+    88,
+    16,
+    12
+  ],
+  "head_long_mustache_cap_t": [
+    187,
+    88,
+    16,
+    12
+  ],
+  "head_long_mustache_none_f": [
+    136,
+    88,
+    16,
+    12
+  ],
+  "head_long_mustache_none_t": [
+    153,
+    88,
+    16,
+    12
+  ],
+  "head_long_mustache_visor_f": [
+    204,
+    88,
+    16,
+    12
+  ],
+  "head_long_mustache_visor_t": [
+    221,
+    88,
+    16,
+    12
+  ],
+  "head_long_none_cap_f": [
+    68,
+    88,
+    16,
+    12
+  ],
+  "head_long_none_cap_t": [
+    85,
+    88,
+    16,
+    12
+  ],
+  "head_long_none_none_f": [
+    34,
+    88,
+    16,
+    12
+  ],
+  "head_long_none_none_t": [
+    51,
+    88,
+    16,
+    12
+  ],
+  "head_long_none_visor_f": [
+    102,
+    88,
+    16,
+    12
+  ],
+  "head_long_none_visor_t": [
+    119,
+    88,
+    16,
+    12
+  ],
+  "head_ponytail_beard_cap_f": [
+    476,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_beard_cap_t": [
+    493,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_beard_none_f": [
+    442,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_beard_none_t": [
+    459,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_beard_visor_f": [
+    0,
+    127,
+    16,
+    12
+  ],
+  "head_ponytail_beard_visor_t": [
+    17,
+    127,
+    16,
+    12
+  ],
+  "head_ponytail_goatee_cap_f": [
+    68,
+    127,
+    16,
+    12
+  ],
+  "head_ponytail_goatee_cap_t": [
+    85,
+    127,
+    16,
+    12
+  ],
+  "head_ponytail_goatee_none_f": [
+    34,
+    127,
+    16,
+    12
+  ],
+  "head_ponytail_goatee_none_t": [
+    51,
+    127,
+    16,
+    12
+  ],
+  "head_ponytail_goatee_visor_f": [
+    102,
+    127,
+    16,
+    12
+  ],
+  "head_ponytail_goatee_visor_t": [
+    119,
+    127,
+    16,
+    12
+  ],
+  "head_ponytail_mustache_cap_f": [
+    374,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_mustache_cap_t": [
+    391,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_mustache_none_f": [
+    340,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_mustache_none_t": [
+    357,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_mustache_visor_f": [
+    408,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_mustache_visor_t": [
+    425,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_none_cap_f": [
+    272,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_none_cap_t": [
+    289,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_none_none_f": [
+    238,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_none_none_t": [
+    255,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_none_visor_f": [
+    306,
+    114,
+    16,
+    12
+  ],
+  "head_ponytail_none_visor_t": [
+    323,
+    114,
+    16,
+    12
+  ],
+  "head_short_beard_cap_f": [
+    477,
+    58,
+    16,
+    12
+  ],
+  "head_short_beard_cap_t": [
+    494,
+    58,
+    16,
+    12
+  ],
+  "head_short_beard_none_f": [
+    443,
+    58,
+    16,
+    12
+  ],
+  "head_short_beard_none_t": [
+    460,
+    58,
+    16,
+    12
+  ],
+  "head_short_beard_visor_f": [
+    0,
+    75,
+    16,
+    12
+  ],
+  "head_short_beard_visor_t": [
+    17,
+    75,
+    16,
+    12
+  ],
+  "head_short_goatee_cap_f": [
+    68,
+    75,
+    16,
+    12
+  ],
+  "head_short_goatee_cap_t": [
+    85,
+    75,
+    16,
+    12
+  ],
+  "head_short_goatee_none_f": [
+    34,
+    75,
+    16,
+    12
+  ],
+  "head_short_goatee_none_t": [
+    51,
+    75,
+    16,
+    12
+  ],
+  "head_short_goatee_visor_f": [
+    102,
+    75,
+    16,
+    12
+  ],
+  "head_short_goatee_visor_t": [
+    119,
+    75,
+    16,
+    12
+  ],
+  "head_short_mustache_cap_f": [
+    375,
+    58,
+    16,
+    12
+  ],
+  "head_short_mustache_cap_t": [
+    392,
+    58,
+    16,
+    12
+  ],
+  "head_short_mustache_none_f": [
+    341,
+    58,
+    16,
+    12
+  ],
+  "head_short_mustache_none_t": [
+    358,
+    58,
+    16,
+    12
+  ],
+  "head_short_mustache_visor_f": [
+    409,
+    58,
+    16,
+    12
+  ],
+  "head_short_mustache_visor_t": [
+    426,
+    58,
+    16,
+    12
+  ],
+  "head_short_none_cap_f": [
+    273,
+    58,
+    16,
+    12
+  ],
+  "head_short_none_cap_t": [
+    290,
+    58,
+    16,
+    12
+  ],
+  "head_short_none_none_f": [
+    239,
+    58,
+    16,
+    12
+  ],
+  "head_short_none_none_t": [
+    256,
+    58,
+    16,
+    12
+  ],
+  "head_short_none_visor_f": [
+    307,
+    58,
+    16,
+    12
+  ],
+  "head_short_none_visor_t": [
+    324,
+    58,
+    16,
+    12
+  ],
+  "icon": [
+    48,
+    0,
+    32,
+    32
+  ],
+  "logo_golf": [
+    193,
+    0,
+    74,
+    28
+  ],
+  "ob": [
+    119,
+    58,
+    16,
+    16
+  ],
+  "path": [
+    17,
+    58,
+    16,
+    16
+  ],
+  "pine_l": [
+    0,
+    0,
+    23,
+    33
+  ],
+  "pine_m": [
+    268,
+    0,
+    19,
+    28
+  ],
+  "pine_s": [
+    153,
+    34,
+    15,
+    23
+  ],
+  "pine_t": [
+    257,
+    34,
+    13,
+    20
+  ],
+  "pine_xs": [
+    367,
+    34,
+    11,
+    17
+  ],
+  "road": [
+    102,
+    58,
+    16,
+    16
+  ],
+  "rock_s": [
+    192,
+    140,
+    14,
+    10
+  ],
+  "rock_t": [
+    237,
+    140,
+    11,
+    8
+  ],
+  "rock_xs": [
+    279,
+    140,
+    9,
+    7
+  ],
+  "roof_copper": [
+    340,
+    140,
+    8,
+    4
+  ],
+  "roof_shingle": [
+    331,
+    140,
+    8,
+    4
+  ],
+  "roof_slate": [
+    322,
+    140,
+    8,
+    4
+  ],
+  "roof_tin": [
+    394,
+    140,
+    8,
+    4
+  ],
+  "rough": [
+    391,
+    34,
+    16,
+    16
+  ],
+  "sand": [
+    0,
+    58,
+    16,
+    16
+  ],
+  "spruce_l": [
+    24,
+    0,
+    23,
+    33
+  ],
+  "spruce_m": [
+    288,
+    0,
+    19,
+    28
+  ],
+  "spruce_s": [
+    169,
+    34,
+    15,
+    23
+  ],
+  "spruce_t": [
+    271,
+    34,
+    13,
+    20
+  ],
+  "spruce_xs": [
+    379,
+    34,
+    11,
+    17
+  ],
+  "tee": [
+    493,
+    34,
+    16,
+    16
+  ],
+  "tee_marker": [
+    420,
+    140,
+    3,
+    3
+  ],
+  "tree_l": [
+    81,
+    0,
+    27,
+    32
+  ],
+  "tree_l_green": [
+    165,
+    0,
+    27,
+    32
+  ],
+  "tree_l_red": [
+    109,
+    0,
+    27,
+    32
+  ],
+  "tree_l_yellow": [
+    137,
+    0,
+    27,
+    32
+  ],
+  "tree_m": [
+    308,
+    0,
+    21,
+    25
+  ],
+  "tree_m_green": [
+    374,
+    0,
+    21,
+    25
+  ],
+  "tree_m_red": [
+    330,
+    0,
+    21,
+    25
+  ],
+  "tree_m_yellow": [
+    352,
+    0,
+    21,
+    25
+  ],
+  "tree_s": [
+    185,
+    34,
+    17,
+    20
+  ],
+  "tree_s_green": [
+    239,
+    34,
+    17,
+    20
+  ],
+  "tree_s_red": [
+    203,
+    34,
+    17,
+    20
+  ],
+  "tree_s_yellow": [
+    221,
+    34,
+    17,
+    20
+  ],
+  "tree_t": [
+    303,
+    34,
+    15,
+    18
+  ],
+  "tree_t_green": [
+    351,
+    34,
+    15,
+    18
+  ],
+  "tree_t_red": [
+    319,
+    34,
+    15,
+    18
+  ],
+  "tree_t_yellow": [
+    335,
+    34,
+    15,
+    18
+  ],
+  "tree_xs": [
+    169,
+    58,
+    13,
+    15
+  ],
+  "tree_xs_green": [
+    211,
+    58,
+    13,
+    15
+  ],
+  "tree_xs_red": [
+    183,
+    58,
+    13,
+    15
+  ],
+  "tree_xs_yellow": [
+    197,
+    58,
+    13,
+    15
+  ],
+  "wall_barn": [
+    376,
+    140,
+    8,
+    4
+  ],
+  "wall_brick": [
+    349,
+    140,
+    8,
+    4
+  ],
+  "wall_siding": [
+    367,
+    140,
+    8,
+    4
+  ],
+  "wall_stone": [
+    385,
+    140,
+    8,
+    4
+  ],
+  "wall_tan": [
+    358,
+    140,
+    8,
+    4
+  ],
+  "water_0": [
+    34,
+    58,
+    16,
+    16
+  ],
+  "water_1": [
+    51,
+    58,
+    16,
+    16
+  ],
+  "water_2": [
+    68,
+    58,
+    16,
+    16
+  ],
+  "water_3": [
+    85,
+    58,
+    16,
+    16
+  ],
+  "window": [
+    403,
+    140,
+    5,
+    4
+  ]
+}
