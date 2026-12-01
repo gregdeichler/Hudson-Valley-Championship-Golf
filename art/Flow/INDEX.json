@@ -1,0 +1,54 @@
+{
+  "animations": {
+    "male_swing": "Sprite_sheet_showing_golf_swing_2e68884f.jpg",
+    "male_swing_numbered_alt": "Golf_swing_pixel_sprite_sheet_6493380c.jpg",
+    "female_swing": "Golfer_performing_golf_swing_5a4e231b.jpg",
+    "putt_swing": "Golfer_executing_putting_stroke_ce6285c1.jpg",
+    "female_putt": "Golfer_executing_putting_stroke___03d7548d.jpg"
+  },
+  "landmarks": {
+    "vassar_fieldhouse": "Red-brick_building_pixel_sprite_07f4958c.jpg",
+    "vassar_kenyon": "Pixel_art_college_building_sprite_499fff21.jpg",
+    "dutchess_clubhouse": "Pixel_art_clubhouse_sprite_77da12e3.jpg",
+    "cronins_lodge": "Mountain_golf_resort_lodge_sprite_db309233.jpg",
+    "applegreens_barn": "Pixel_art_orchard_barn_sprite_c45648b1.jpg",
+    "stone_manor": "Pixel_art_golf_clubhouse_sprite_aece2843.jpg"
+  },
+  "wildlife": {
+    "critters_primary": "Pixel_art_wildlife_sprite_sheet_8e419138.jpg",
+    "critters_alt": "Pixel_art_animal_sprite_sheet_c6d76c5b.jpg",
+    "wildlife_extra": "Pixel_art_golf_course_wildlife_0e7d2854.jpg"
+  },
+  "scenery": {
+    "trees_deciduous": "Pixel_art_deciduous_trees_row_0a8c65df.jpg",
+    "trees_evergreen_orchard_rocks": "Pixel_art_golf_course_sprites_a8b8a2e5.jpg",
+    "course_props_and_house": "Pixel_art_golf_sprite_sheet_df1a47b5.jpg",
+    "golf_ball_props": "Golf_ball_and_hole_pixel_752c17c9.jpg"
+  },
+  "ui": {
+    "title_logo": "HV_Championship_Golf_title_logo_00a130da.jpg"
+  },
+  "custom": {
+    "portraits_1": "Pixel_art_golfer_portraits_sheet_82a56a71.jpg",
+    "portraits_2": "Pixel_art_golfer_character_portr__27d066e8.jpg",
+    "portraits_3": "Golfer_portraits_pixel_art_sheet_4bc8c676.jpg"
+  },
+  "portraits": {
+    "MIKE": "Golfer_character_portrait_bust_aff79d43.jpg",
+    "BILL": "Golfer_portrait_pixel_art_d43f73ea.jpg",
+    "DEB": "Woman_golfer_portrait_bust_6da7ad1e.jpg",
+    "PAM": "Woman_golfer_pixel_portrait_bust_a0e96969.jpg",
+    "PETE": "Male_golfer_portrait_bust_69fbfa55.jpg",
+    "JOHN": "Golfer_portrait_bust_pixel_art_65006812.jpg",
+    "RAY": "Golfer_character_portrait_bust_d12d3aa4.jpg",
+    "STEVE": "Golfer_character_portrait_bust_b24b4dd0.jpg",
+    "TONY": "Mechanic_golfer_portrait_bust_d75854b4.jpg",
+    "DAVE": "Golfer_character_select_portrait_682c0f8d.jpg",
+    "FRANK": "Golfer_character_portrait_bust_2217e7ec.jpg",
+    "JIM": "Golfer_portrait_bust_pixel_art_c449c892.jpg",
+    "TOM": "Golfer_character_portrait_bust_778729d9.jpg",
+    "GARY": "Golfer_character_portrait_bust_66f38ac5.jpg",
+    "RICK": "Bartender_golfer_character_selec__ccd11c69.jpg",
+    "DOUG": "Golfer_character_portrait_bust_95ee557e.jpg"
+  }
+}
