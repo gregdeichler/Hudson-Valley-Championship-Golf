@@ -1,4 +1,5 @@
-import { tileRGB, drawSpr, frameSize, spriteCanvas } from './art';
+import { tileRGB, drawSpr, frameSize, spriteCanvas, atlas, has } from './art';
+import { FRAMES } from './atlas';
 import { HoleDef, Ell, Poly, BuildingPoly } from './holes';
 import { hash2, mulberry32, valueNoise } from './rng';
 
@@ -22,6 +23,7 @@ export const SURF_NAME: Record<number, string> = {
   5: 'GREEN', 6: 'BUNKER', 7: 'WATER', 8: 'TEE', 9: 'ROAD',
 };
 
+export type Season = 'spring' | 'summer' | 'autumn';
 export interface Tree { id: number; x: number; y: number; r: number; h: number; pal: number }
 
 /** Decor mask values (visual + tree exclusion). */
@@ -91,7 +93,7 @@ export class Terrain {
   readonly path: [number, number][];
   private treeGrid = new Map<number, Tree[]>();
 
-  constructor(public readonly hole: HoleDef) {
+  constructor(public readonly hole: HoleDef, public readonly season: Season = 'autumn') {
     this.w = hole.w;
     this.h = hole.h;
     this.surf = new Uint8Array(this.w * this.h);
@@ -125,6 +127,34 @@ export class Terrain {
     return [
       (this.greenHeight(x + e, y) - this.greenHeight(x - e, y)) / (2 * e),
       (this.greenHeight(x, y + e) - this.greenHeight(x, y - e)) / (2 * e),
+    ];
+  }
+
+  /** Ground elevation in yards relative to hole.tee (0 when no DEM grid is present). */
+  elevationAt(x: number, y: number): number {
+    const el = this.hole.elev;
+    if (!el || !el.data.length) return 0;
+    const { cols, rows, data } = el;
+    const u = Math.max(0, Math.min(cols - 1, (x / this.w) * (cols - 1)));
+    const v = Math.max(0, Math.min(rows - 1, (y / this.h) * (rows - 1)));
+    const c0 = Math.floor(u), r0 = Math.floor(v);
+    const c1 = Math.min(cols - 1, c0 + 1), r1 = Math.min(rows - 1, r0 + 1);
+    const fu = u - c0, fv = v - r0;
+    return (
+      data[r0 * cols + c0] * (1 - fu) * (1 - fv)
+      + data[r0 * cols + c1] * fu * (1 - fv)
+      + data[r1 * cols + c0] * (1 - fu) * fv
+      + data[r1 * cols + c1] * fu * fv
+    );
+  }
+
+  /** Finite-difference terrain slope [dz/dx, dz/dy] in yd/yd. */
+  groundSlope(x: number, y: number): [number, number] {
+    if (!this.hole.elev) return [0, 0];
+    const e = 2;
+    return [
+      (this.elevationAt(x + e, y) - this.elevationAt(x - e, y)) / (2 * e),
+      (this.elevationAt(x, y + e) - this.elevationAt(x, y - e)) / (2 * e),
     ];
   }
 
@@ -220,8 +250,9 @@ export class Terrain {
     const bkPolys = (hole.bunkerPolys ?? []).map(makePolyBox);
     const wtPolys = (hole.waterPolys ?? []).map(makePolyBox);
     const grPoly = hole.greenPoly ? makePolyBox(hole.greenPoly) : null;
+    const autumnProb = this.season === 'spring' ? 0 : this.season === 'summer' ? cfg.autumn * 0.15 : cfg.autumn;
     // 0 summer green, 1-3 autumn (orange, red, yellow), 4 pine, 5 spruce, 6 apple, 7 boulder
-    const pal = () => (rng() < cfg.rocks ? 7 : rng() < cfg.apples ? 6 : rng() < cfg.pines ? 4 + (rng() < 0.35 ? 1 : 0) : rng() < cfg.autumn ? 1 + Math.floor(rng() * 3) : 0);
+    const pal = () => (rng() < cfg.rocks ? 7 : rng() < cfg.apples ? 6 : rng() < cfg.pines ? 4 + (rng() < 0.35 ? 1 : 0) : rng() < autumnProb ? 1 + Math.floor(rng() * 3) : 0);
     const maskAt = (x: number, y: number) => {
       const xi = Math.floor(x), yi = Math.floor(y);
       return xi < 0 || yi < 0 || xi >= this.w || yi >= this.h ? 0 : this.mask[yi * this.w + xi];
@@ -346,7 +377,7 @@ export function renderWaterFrames(t: Terrain): WaterAnim | null {
 }
 
 /** Render the static ground canvas. When `includeTrees` is false, only tree ground shadows are baked so canopies can be Y-sorted live. */
-export function renderTerrain(t: Terrain, includeTrees = false): HTMLCanvasElement {
+export function renderTerrain(t: Terrain, includeTrees = false, courseId = ''): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = t.w;
   cv.height = t.h;
@@ -442,8 +473,8 @@ export function renderTerrain(t: Terrain, includeTrees = false): HTMLCanvasEleme
   }
 
   // Buildings, then tree ground shadows (and optionally canopies if baked)
-  for (const b of t.hole.buildings ?? []) drawBuilding(ctx, b);
-  for (const bp of t.hole.buildingPolys ?? []) drawBuildingPoly(ctx, bp);
+  for (const b of t.hole.buildings ?? []) drawBuilding(ctx, b, courseId);
+  for (const bp of t.hole.buildingPolys ?? []) drawBuildingPoly(ctx, bp, courseId);
   for (const tr of t.trees) {
     drawTreeShadow(ctx, tr);
     if (includeTrees) drawTreeCanopy(ctx, tr);
@@ -451,8 +482,53 @@ export function renderTerrain(t: Terrain, includeTrees = false): HTMLCanvasEleme
   return cv;
 }
 
-function drawBuildingPoly(ctx: CanvasRenderingContext2D, bp: BuildingPoly): void {
+function pickLandmark(courseId: string, kind: string, bw: number, bh: number): string | null {
+  if (bw < 14 || bh < 10) return null;
+  if (kind === 'barn') return bw >= 20 ? 'lm_applegreens_barn' : 'lm_cottage';
+  if (kind === 'mansion') return 'lm_stone_manor';
+  if (courseId.startsWith('vassar')) {
+    if (kind === 'fieldhouse' && bw >= 30) return 'lm_vassar_fieldhouse';
+    if (kind === 'brick' && bw >= 22) return 'lm_vassar_kenyon';
+    if (kind === 'clubhouse') return 'lm_dutchess_clubhouse';
+  }
+  if (courseId.startsWith('cronins') && (kind === 'clubhouse' || (bw >= 24 && bh >= 16))) return 'lm_cronins_lodge';
+  if ((courseId.startsWith('powelton') || courseId.startsWith('trumphv') || courseId.startsWith('dinsmore')) && (kind === 'clubhouse' || (bw >= 30 && bh >= 20))) {
+    return 'lm_stone_manor';
+  }
+  if ((courseId.startsWith('applegreens') || courseId.startsWith('redhook') || courseId.startsWith('stonyford') || courseId.startsWith('beekman')) && bw >= 32 && bh >= 20) {
+    return 'lm_applegreens_barn';
+  }
+  if (kind === 'clubhouse' || (bw >= 32 && bh >= 22)) return 'lm_dutchess_clubhouse';
+  if (kind === 'house' || (bw >= 18 && bh >= 14)) return 'lm_cottage';
+  return null;
+}
+
+function drawLandmark(ctx: CanvasRenderingContext2D, name: string, cx: number, cy: number, bw: number, bh: number): boolean {
+  if (!has(name)) return false;
+  const f = FRAMES[name];
+  if (!f) return false;
+  const [sx, sy, sw, sh] = f;
+  const fit = Math.min(bw / sw, bh / sh);
+  const scale = Math.max(0.55, Math.min(1.35, fit * 1.15));
+  const dw = Math.round(sw * scale), dh = Math.round(sh * scale);
+  const dx = Math.round(cx - dw / 2), dy = Math.round(cy - dh / 2);
+  ctx.fillStyle = 'rgba(8,24,10,0.32)';
+  ctx.beginPath();
+  ctx.ellipse(Math.round(cx + 2), Math.round(cy + dh * 0.25), Math.round(dw * 0.42), Math.round(dh * 0.24), 0, 0, Math.PI * 2);
+  ctx.fill();
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(atlas, sx, sy, sw, sh, dx, dy, dw, dh);
+  ctx.imageSmoothingEnabled = prev;
+  return true;
+}
+
+function drawBuildingPoly(ctx: CanvasRenderingContext2D, bp: BuildingPoly, courseId = ''): void {
   if (bp.poly.length < 3) return;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [x, y] of bp.poly) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const lm = pickLandmark(courseId, bp.kind, maxX - minX, maxY - minY);
+  if (lm && drawLandmark(ctx, lm, (minX + maxX) / 2, (minY + maxY) / 2, maxX - minX, maxY - minY)) return;
   const LOOKS: Record<string, { roof: string; edge: string }> = {
     fieldhouse: { roof: 'roof_copper', edge: '#24402b' },
     house: { roof: 'roof_shingle', edge: '#3a1f16' },
@@ -480,8 +556,10 @@ function drawBuildingPoly(ctx: CanvasRenderingContext2D, bp: BuildingPoly): void
   trace(0, 0); ctx.stroke();
 }
 
-function drawBuilding(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number; kind: string }): void {
+function drawBuilding(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number; kind: string }, courseId = ''): void {
   if (b.kind === 'silo') { drawSilo(ctx, b); return; }
+  const lm = pickLandmark(courseId, b.kind, b.w, b.h);
+  if (lm && drawLandmark(ctx, lm, b.x + b.w / 2, b.y + b.h / 2, b.w, b.h)) return;
   const LOOKS: Record<string, { roof: string; wall: string; edge: string; ridge: string }> = {
     fieldhouse: { roof: 'roof_copper', wall: 'wall_tan', edge: '#24402b', ridge: '#5b8c62' },
     house: { roof: 'roof_shingle', wall: 'wall_siding', edge: '#3a1f16', ridge: '#8a5442' },

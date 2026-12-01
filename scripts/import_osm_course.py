@@ -274,6 +274,25 @@ def stitch_rings(way_node_lists: list[list[int]]) -> list[list[int]]:
     return rings
 
 
+def sample_dem_grid(grid: dict, lat: float, lon: float) -> float:
+    cols = int(grid["cols"])
+    rows = int(grid["rows"])
+    elev = grid["elev_m"]
+    south, north = float(grid["south"]), float(grid["north"])
+    west, east = float(grid["west"]), float(grid["east"])
+    u = max(0.0, min(cols - 1.0, ((lon - west) / (east - west)) * (cols - 1) if east > west else 0.0))
+    v = max(0.0, min(rows - 1.0, ((lat - south) / (north - south)) * (rows - 1) if north > south else 0.0))
+    c0, r0 = int(u), int(v)
+    c1, r1 = min(cols - 1, c0 + 1), min(rows - 1, r0 + 1)
+    fu, fv = u - c0, v - r0
+    return (
+        elev[r0 * cols + c0] * (1.0 - fu) * (1.0 - fv)
+        + elev[r0 * cols + c1] * fu * (1.0 - fv)
+        + elev[r1 * cols + c0] * (1.0 - fu) * fv
+        + elev[r1 * cols + c1] * fu * fv
+    )
+
+
 def fetch_green_gradients_online(green_latlons: list[tuple[float, float]], mplon: float) -> list[tuple[float, float]]:
     dlat = 40.0 / M_PER_LAT
     dlon = 40.0 / mplon
@@ -700,6 +719,28 @@ def import_course(cfg_path: pathlib.Path, root: pathlib.Path, offline: bool = Fa
                 "trees": trees_cfg,
                 "slope": {"gx": round(gx, 4), "gy": round(gy, 4), "bumps": [bump]},
             }
+            dem_grid = dem_data.get("grid") if dem_data else None
+            if dem_grid and dem_grid.get("elev_m"):
+                def hole_px_to_latlon(hx: float, hy: float) -> tuple[float, float]:
+                    rx = hx - ox
+                    ry = hy - oy
+                    wx = tee0[0] + rx * c_th + ry * s_th
+                    wy = tee0[1] - rx * s_th + ry * c_th
+                    lon = lon0 + wx / (mplon * YD_PER_M)
+                    lat = lat0 - wy / (M_PER_LAT * YD_PER_M)
+                    return (lat, lon)
+
+                tee_elev_m = sample_dem_grid(dem_grid, *hole_px_to_latlon(tee_pt[0], tee_pt[1]))
+                elev_cols, elev_rows = 6, 4
+                elev_vals: list[float] = []
+                for er in range(elev_rows):
+                    hy = (er / (elev_rows - 1)) * h_dim
+                    for ec in range(elev_cols):
+                        hx = (ec / (elev_cols - 1)) * w
+                        lat_s, lon_s = hole_px_to_latlon(hx, hy)
+                        dz_yd = round((sample_dem_grid(dem_grid, lat_s, lon_s) - tee_elev_m) * YD_PER_M, 1)
+                        elev_vals.append(int(dz_yd) if dz_yd == int(dz_yd) else dz_yd)
+                hdef["elev"] = {"cols": elev_cols, "rows": elev_rows, "data": elev_vals}
             if look_cfg:
                 hdef["look"] = look_cfg
             if river_cfg:

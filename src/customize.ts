@@ -24,11 +24,30 @@ export const STAT_MIN = 2;
 export const STAT_MAX = 10;
 export const MAX_CUSTOM = 6;
 
+export const CUSTOM_PORTRAITS = [
+  { label: 'CAP ACE', fem: false, skin: '#b07a4f', hair: '#1a1210', hatColor: '#1d2b53', shirt: '#f4f4f4', pants: '#c8b48a' },
+  { label: 'PONYTAIL', fem: true, skin: '#f0c8a0', hair: '#d8b060', hatColor: '#f4f4f4', shirt: '#2bb3a6', pants: '#f4f4f4' },
+  { label: 'BEARDED', fem: false, skin: '#f6d7c3', hair: '#6a4422', hatColor: '#3aa655', shirt: '#f2c230', pants: '#5a4a3a' },
+  { label: 'AFRO PUFFS', fem: true, skin: '#5a3a24', hair: '#1a1210', hatColor: '#c8102e', shirt: '#f4f4f4', pants: '#1d2b53' },
+  { label: 'SILVER CAP', fem: false, skin: '#f6d7c3', hair: '#f2f2f2', hatColor: '#1d2b53', shirt: '#3a7bd5', pants: '#c8b48a' },
+  { label: 'COPPER BUN', fem: true, skin: '#f6d7c3', hair: '#b5532a', hatColor: '#3aa655', shirt: '#3aa655', pants: '#f4f4f4' },
+  { label: 'COOL SHADE', fem: false, skin: '#8d5a3a', hair: '#1a1210', hatColor: '#e4383c', shirt: '#2a2a2a', pants: '#8b9bb4' },
+  { label: 'NAVY VISOR', fem: true, skin: '#f0c8a0', hair: '#1a1210', hatColor: '#1d2b53', shirt: '#e85d9a', pants: '#1d2b53' },
+  { label: 'BUCKET HAT', fem: false, skin: '#d9a066', hair: '#3a2618', hatColor: '#c8b48a', shirt: '#5fb8d6', pants: '#5a4a3a' },
+  { label: 'SILVER CURL', fem: true, skin: '#8d5a3a', hair: '#9a9aa2', hatColor: '#8e5bd6', shirt: '#8e5bd6', pants: '#f4f4f4' },
+  { label: 'BIG AFRO', fem: false, skin: '#5a3a24', hair: '#1a1210', hatColor: '#f07f2a', shirt: '#f07f2a', pants: '#2a2a2a' },
+  { label: 'SPORTY SUN', fem: true, skin: '#d9a066', hair: '#1a1210', hatColor: '#c8102e', shirt: '#c8102e', pants: '#2a2a2a' },
+] as const;
+
 export function newDraft(): Golfer {
+  const p = CUSTOM_PORTRAITS[0];
   return {
     name: 'ACE', age: 30, town: 'POUGHKEEPSIE', blurb: 'CREATED BY YOU.', quip: QUIPS[0],
     power: 7, control: 7, touch: 6, putting: 6, shape: 0, custom: true,
-    look: { skin: SKINS[2], hair: HAIR_COLORS[1], hairStyle: 'short', facial: 'none', hat: { style: 'cap', color: CLOTH[8] }, shirt: CLOTH[0], pants: CLOTH[13], build: 'avg' },
+    look: {
+      portrait: 0, skin: p.skin, hair: p.hair, hairStyle: 'short', facial: 'none',
+      hat: { style: 'cap', color: p.hatColor }, shirt: p.shirt, pants: p.pants, build: 'avg',
+    },
   };
 }
 
@@ -55,6 +74,9 @@ function sanitize(raw: unknown): Golfer | null {
     shape: r.shape === -1 || r.shape === 1 ? r.shape : 0,
     lefty: r.lefty === true,
     look: {
+      portrait: typeof r.look.portrait === 'number' && Number.isFinite(r.look.portrait)
+        ? Math.max(0, Math.min(CUSTOM_PORTRAITS.length - 1, Math.round(r.look.portrait)))
+        : (r.look.hairStyle === 'ponytail' || r.look.hairStyle === 'bun' || r.look.hairStyle === 'long' ? 1 : 0),
       skin: isColor(r.look.skin) ? r.look.skin : d.look.skin,
       hair: isColor(r.look.hair) ? r.look.hair : d.look.hair,
       hairStyle: HAIR_STYLES.includes(r.look.hairStyle) ? r.look.hairStyle : 'short',

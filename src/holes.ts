@@ -46,6 +46,8 @@ export interface HoleDef {
   look?: { deep?: 'fescue' };
   /** Green contour: plane tilt (rise per yard) plus humps/hollows (h in yards). */
   slope: { gx: number; gy: number; bumps: Bump[] };
+  /** Optional 6x4 DEM elevation grid in yards relative to hole.tee (row-major). */
+  elev?: { cols: number; rows: number; data: number[] };
   /** A river beyond the out-of-bounds line along one edge (scenery). */
   river?: 'top' | 'bottom';
   /** Optional exact surveyed polygon geometry (e.g. imported from OpenStreetMap). */
