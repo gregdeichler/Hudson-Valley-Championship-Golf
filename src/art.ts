@@ -1,5 +1,6 @@
 // Pixel art from the pxl sources in art/ (packed into atlas.ts by art/pack.py).
 import { ATLAS_PNG, FRAMES } from './atlas';
+import { CUSTOM_PORTRAITS } from './customize';
 import type { Golfer } from './golfers';
 
 export const atlas = new Image();
@@ -102,12 +103,25 @@ function skinRamp(base: string): RGB[] {
 
 // ---------------------------------------------------------------- golfers
 
-export type Pose = 'address' | 'half' | 'top' | 'impact' | 'finish';
+export type Pose = 'address' | 'takeaway' | 'half' | 'top' | 'downswing' | 'impact' | 'follow1' | 'follow2' | 'finish';
 export const FRAME_W = 30, FRAME_H = 32, FEET_X = 15, FEET_Y = 28;
+const FLOW_W = 56, FLOW_H = 48, FLOW_FEET_X = 28, FLOW_FEET_Y = 44;
+const FLOW_SWING_IDX: Record<Pose, number> = {
+  address: 0, takeaway: 1, half: 2, top: 3, downswing: 4, impact: 5, follow1: 6, follow2: 7, finish: 8,
+};
+const FLOW_PUTT_IDX: Record<Pose, number> = {
+  address: 0, takeaway: 1, half: 1, top: 1, downswing: 2, impact: 2, follow1: 3, follow2: 4, finish: 4,
+};
+const LEGACY_POSE: Record<Pose, 'address' | 'half' | 'top' | 'impact' | 'finish'> = {
+  address: 'address', takeaway: 'half', half: 'half', top: 'top', downswing: 'impact',
+  impact: 'impact', follow1: 'finish', follow2: 'finish', finish: 'finish',
+};
 const BODY_AT = [7, 7];
 /** Hands (grip) in body pixels; club-head end in frame pixels. */
-const GRIP: Record<Pose, [number, number]> = { address: [6, 14], half: [0, 12], top: [0, 4], impact: [8, 14], finish: [11, 2] };
-const CLUB: Record<Pose, { tip: [number, number]; behind: boolean }> = {
+const GRIP: Record<'address' | 'half' | 'top' | 'impact' | 'finish', [number, number]> = {
+  address: [6, 14], half: [0, 12], top: [0, 4], impact: [8, 14], finish: [11, 2],
+};
+const CLUB: Record<'address' | 'half' | 'top' | 'impact' | 'finish', { tip: [number, number]; behind: boolean }> = {
   address: { tip: [26, 30], behind: false },
   half: { tip: [5, 4], behind: false },
   top: { tip: [28, 7], behind: true },
@@ -116,13 +130,142 @@ const CLUB: Record<Pose, { tip: [number, number]; behind: boolean }> = {
 };
 /** Where the club head rests at address, relative to the feet (for placing the golfer by the ball). */
 export function clubReach(putter: boolean): [number, number] {
+  if (has('flow_m_0')) return [1, 1];
   const grip = [BODY_AT[0] + 1 + GRIP.address[0], BODY_AT[1] + 1 + GRIP.address[1]];
   const k = putter ? 0.55 : 1;
   const tip = CLUB.address.tip;
   return [Math.round(grip[0] + (tip[0] - grip[0]) * k) - FEET_X, Math.round(grip[1] + (tip[1] - grip[1]) * k) - FEET_Y];
 }
 
+/** Atlas sprite name for a Tour or custom gallery bust portrait, if bundled. */
+export function golferPortraitName(g: Golfer): string | null {
+  if (g.custom) {
+    const fallbackIdx = g.look.hairStyle === 'ponytail' || g.look.hairStyle === 'bun' || g.look.hairStyle === 'long' ? 1 : 0;
+    const idx = typeof g.look.portrait === 'number' ? Math.max(0, Math.min(11, Math.round(g.look.portrait))) : fallbackIdx;
+    const ck = `portrait_custom_${idx}`;
+    return has(ck) ? ck : null;
+  }
+  const k = `portrait_${g.name.toLowerCase()}`;
+  return has(k) ? k : null;
+}
+
 const golferCache = new Map<string, HTMLCanvasElement>();
+const portraitCache = new Map<string, HTMLCanvasElement>();
+
+function sampleRamp(r: RGB[], gv: number, minPos = 0.58): RGB {
+  const pos = minPos + ((gv - 64) / 191) * (3 - minPos);
+  const i0 = Math.min(2, pos | 0), f = pos - i0;
+  const c0 = r[i0] ?? r[2], c1 = r[i0 + 1] ?? c0;
+  return [
+    Math.round(c0[0] + (c1[0] - c0[0]) * f),
+    Math.round(c0[1] + (c1[1] - c0[1]) * f),
+    Math.round(c0[2] + (c1[2] - c0[2]) * f),
+  ];
+}
+
+function swapRamps(c: CanvasRenderingContext2D, fw: number, fh: number, L: Golfer['look'], hatFallback: string, useSkinRampForHat = false): void {
+  const ramps: Record<number, RGB[]> = {
+    1: skinRamp(L.skin),
+    2: ramp(L.shirt),
+    3: ramp(L.pants),
+    4: ramp(L.hair),
+    5: L.hat ? ramp(L.hat.color) : useSkinRampForHat ? skinRamp(hatFallback) : ramp(hatFallback),
+  };
+  const collar = L.collar ? hex(L.collar) : ramps[2][3];
+  const img = c.getImageData(0, 0, fw, fh);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0 || d[i + 2] !== 0xa5 || d[i] < 0xf1 || d[i] > 0xf6) continue;
+    const m = d[i] - 0xf0, gv = d[i + 1];
+    let col: RGB;
+    if (m === 6) {
+      col = collar;
+    } else if (gv >= 64) {
+      col = sampleRamp(ramps[m], gv);
+      const p = i / 4, x = p % fw, y = Math.floor(p / fw);
+      if (m === 3 && L.plaid && (x + y) % 2 === 0) {
+        col = [Math.round(col[0] * 0.82), Math.round(col[1] * 0.82), Math.round(col[2] * 0.82)];
+      }
+    } else {
+      const step = gv >> 4;
+      col = ramps[m][step] ?? ramps[m][2];
+      const p = i / 4, x = p % fw, y = Math.floor(p / fw);
+      if (m === 3 && L.plaid && step === 2 && (x + y) % 2 === 0) col = ramps[3][1];
+    }
+    d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2];
+  }
+  c.putImageData(img, 0, 0);
+}
+
+/** Return a live-tinted offscreen canvas when a custom portrait's skin, shirt, or hat diverges from its base look. */
+function customPortraitCanvas(idx: number, L: Golfer['look']): HTMLCanvasElement | null {
+  const def = CUSTOM_PORTRAITS[idx];
+  if (!def || !pixels) return null;
+  const hatCol = L.hat?.color ?? def.hatColor;
+  const tintSkin = L.skin.toLowerCase() !== def.skin.toLowerCase();
+  const tintShirt = L.shirt.toLowerCase() !== def.shirt.toLowerCase();
+  const tintHat = hatCol.toLowerCase() !== def.hatColor.toLowerCase();
+  if (!tintSkin && !tintShirt && !tintHat) return null;
+
+  const pk = `portrait_custom_${idx}`, mf = FRAMES[pk ? `pmask_${idx}` : ''], pf = FRAMES[pk];
+  if (!mf || !pf) return null;
+  const key = `${idx}|${tintSkin ? L.skin : ''}|${tintShirt ? L.shirt : ''}|${tintHat ? hatCol : ''}`;
+  const hit = portraitCache.get(key);
+  if (hit) return hit;
+
+  const [fw, fh] = [pf[2], pf[3]];
+  const cv = document.createElement('canvas');
+  cv.width = fw; cv.height = fh;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
+  c.drawImage(atlas, pf[0], pf[1], fw, fh, 0, 0, fw, fh);
+  const img = c.getImageData(0, 0, fw, fh);
+  const d = img.data;
+  const rSkin = tintSkin ? skinRamp(L.skin) : null;
+  const rShirt = tintShirt ? ramp(L.shirt) : null;
+  const rHat = tintHat ? ramp(hatCol) : null;
+  for (let y = 0; y < fh && y < mf[3]; y++) {
+    for (let x = 0; x < fw && x < mf[2]; x++) {
+      const mi = ((mf[1] + y) * atlasW + (mf[0] + x)) * 4;
+      const ma = pixels[mi + 3];
+      if (ma === 0 || pixels[mi + 2] !== 0xa5) continue;
+      const mr = pixels[mi];
+      if (mr < 0xf1 || mr > 0xf5) continue;
+      const m = mr - 0xf0;
+      const r = m === 1 ? rSkin : m === 2 ? rShirt : m === 5 ? rHat : null;
+      if (!r) continue;
+      const col = sampleRamp(r, pixels[mi + 1], 0.28);
+      const di = (y * fw + x) * 4;
+      d[di] = col[0]; d[di + 1] = col[1]; d[di + 2] = col[2];
+    }
+  }
+  c.putImageData(img, 0, 0);
+  if (portraitCache.size > 120) portraitCache.clear();
+  portraitCache.set(key, cv);
+  return cv;
+}
+
+/** Draw a Tour or custom gallery bust portrait fitted and bottom-aligned inside (x, y, w, h). */
+export function drawGolferPortrait(ctx: CanvasRenderingContext2D, g: Golfer, x: number, y: number, w: number, h: number): boolean {
+  const pk = golferPortraitName(g);
+  if (!pk) return false;
+  const [pw, ph] = frameSize(pk);
+  const sc = Math.min(w / pw, h / ph, 1.5);
+  const dw = Math.round(pw * sc), dh = Math.round(ph * sc);
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  const dx = Math.round(x + (w - dw) / 2), dy = Math.round(y + h - dh);
+  const tinted = g.custom && pk.startsWith('portrait_custom_')
+    ? customPortraitCanvas(parseInt(pk.slice('portrait_custom_'.length), 10), g.look)
+    : null;
+  if (tinted) {
+    ctx.drawImage(tinted, 0, 0, tinted.width, tinted.height, dx, dy, dw, dh);
+  } else {
+    const f = FRAMES[pk];
+    if (f) ctx.drawImage(atlas, f[0], f[1], f[2], f[3], dx, dy, dw, dh);
+  }
+  ctx.imageSmoothingEnabled = prev;
+  return true;
+}
 
 function line(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, col: string): void {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
@@ -136,43 +279,41 @@ export function golferFrame(g: Golfer, pose: Pose, putter = false): HTMLCanvasEl
   const key = JSON.stringify(L) + pose + (putter ? 'p' : '');
   let cv = golferCache.get(key);
   if (cv) return cv;
+  const isFem = L.hairStyle === 'ponytail' || L.hairStyle === 'bun' || L.hairStyle === 'long';
+  const flowName = putter
+    ? (isFem && has(`flow_fp_${FLOW_PUTT_IDX[pose]}`) ? `flow_fp_${FLOW_PUTT_IDX[pose]}` : `flow_p_${FLOW_PUTT_IDX[pose]}`)
+    : `flow_${isFem ? 'f' : 'm'}_${FLOW_SWING_IDX[pose]}`;
+  const useFlow = has(flowName);
+  const fw = useFlow ? FLOW_W : FRAME_W;
+  const fh = useFlow ? FLOW_H : FRAME_H;
   cv = document.createElement('canvas');
-  cv.width = FRAME_W; cv.height = FRAME_H;
+  cv.width = fw; cv.height = fh;
   const c = cv.getContext('2d')!;
-  const hat = L.hat?.style ?? 'none';
-  const head = `head_${L.hairStyle}_${L.facial}_${hat}_${pose === 'finish' ? 't' : 'f'}`;
-  const body = `body_${L.build}_${pose}`;
-  const C = CLUB[pose];
-  const gp = GRIP[pose];
-  const grip: [number, number] = [BODY_AT[0] + 1 + gp[0], BODY_AT[1] + 1 + gp[1]];
-  let tip = C.tip;
-  if (putter) tip = [grip[0] + Math.round((tip[0] - grip[0]) * 0.55), grip[1] + Math.round((tip[1] - grip[1]) * 0.55)];
-  const club = () => { line(c, grip[0], grip[1], tip[0], tip[1], '#c2c3c7'); c.fillStyle = putter ? '#8b9bb4' : '#eef0f6'; c.fillRect(tip[0], tip[1], 1, 1); };
-  if (C.behind) club();
-  drawSpr(c, body, BODY_AT[0], BODY_AT[1]);
-  drawSpr(c, head, BODY_AT[0], BODY_AT[1] - 2);
-  if (pose === 'top') {
-    const f = FRAMES[body];
-    if (f) c.drawImage(atlas, f[0], f[1], f[2], 8, BODY_AT[0], BODY_AT[1], f[2], 8);
+  if (useFlow) {
+    drawSpr(c, flowName, 0, 0);
+  } else {
+    const lp = LEGACY_POSE[pose];
+    const hat = L.hat?.style ?? 'none';
+    const head = `head_${L.hairStyle}_${L.facial}_${hat}_${lp === 'finish' ? 't' : 'f'}`;
+    const body = `body_${L.build}_${lp}`;
+    const C = CLUB[lp];
+    const gp = GRIP[lp];
+    const grip: [number, number] = [BODY_AT[0] + 1 + gp[0], BODY_AT[1] + 1 + gp[1]];
+    let tip = C.tip;
+    if (putter) tip = [grip[0] + Math.round((tip[0] - grip[0]) * 0.55), grip[1] + Math.round((tip[1] - grip[1]) * 0.55)];
+    const club = () => { line(c, grip[0], grip[1], tip[0], tip[1], '#c2c3c7'); c.fillStyle = putter ? '#8b9bb4' : '#eef0f6'; c.fillRect(tip[0], tip[1], 1, 1); };
+    if (C.behind) club();
+    drawSpr(c, body, BODY_AT[0], BODY_AT[1]);
+    drawSpr(c, head, BODY_AT[0], BODY_AT[1] - 2);
+    if (lp === 'top') {
+      const f = FRAMES[body];
+      if (f) c.drawImage(atlas, f[0], f[1], f[2], 8, BODY_AT[0], BODY_AT[1], f[2], 8);
+    }
+    if (!C.behind) club();
   }
-  if (!C.behind) club();
 
-  // Swap placeholder colors (#F{material}{step*16}A5) for this golfer's ramps.
-  const ramps: Record<number, RGB[]> = {
-    1: skinRamp(L.skin), 2: ramp(L.shirt), 3: ramp(L.pants), 4: ramp(L.hair), 5: ramp(L.hat?.color ?? L.shirt),
-  };
-  const collar = L.collar ? hex(L.collar) : ramps[2][3];
-  const img = c.getImageData(0, 0, FRAME_W, FRAME_H);
-  const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3] === 0 || d[i + 2] !== 0xa5 || d[i] < 0xf1 || d[i] > 0xf6) continue;
-    const m = d[i] - 0xf0, step = d[i + 1] >> 4;
-    let col: RGB = m === 6 ? collar : ramps[m][step] ?? ramps[m][2];
-    const p = i / 4, x = p % FRAME_W, y = Math.floor(p / FRAME_W);
-    if (m === 3 && L.plaid && step === 2 && (x + y) % 2 === 0) col = ramps[3][1];
-    d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2];
-  }
-  c.putImageData(img, 0, 0);
+  const hatFallback = useFlow ? (L.hairStyle === 'bald' ? L.skin : L.hair) : L.shirt;
+  swapRamps(c, fw, fh, L, hatFallback, useFlow && !L.hat && L.hairStyle === 'bald');
   if (golferCache.size > 400) golferCache.clear();
   golferCache.set(key, cv);
   return cv;
@@ -182,12 +323,24 @@ export function golferFrame(g: Golfer, pose: Pose, putter = false): HTMLCanvasEl
 export function drawGolferArt(ctx: CanvasRenderingContext2D, g: Golfer, x: number, y: number, pose: Pose, scale: number, shadow: boolean, putter: boolean): void {
   const cv = golferFrame(g, pose, putter);
   const s = Math.max(1, Math.round(scale));
-  if (shadow) { ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(Math.round(x) - 5 * s, Math.round(y) + s, 11 * s, s); }
-  const top = Math.round(y) - (FEET_Y + 1) * s;
-  if (!g.lefty) { ctx.drawImage(cv, Math.round(x) - FEET_X * s, top, FRAME_W * s, FRAME_H * s); return; }
+  const fx = cv.width === FLOW_W ? FLOW_FEET_X : FEET_X;
+  const fy = cv.width === FLOW_W ? FLOW_FEET_Y : FEET_Y;
+  const bx = cv.width === FLOW_W ? (g.look.build === 'slim' ? 0.88 : g.look.build === 'stocky' ? 1.15 : 1) : 1;
+  const dw = Math.round(cv.width * s * bx);
+  const dfx = Math.round(fx * s * bx);
+  if (shadow) { ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(Math.round(x) - Math.round(5 * s * bx), Math.round(y) + s, Math.round(11 * s * bx), s); }
+  const top = Math.round(y) - (fy + 1) * s;
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  if (!g.lefty) {
+    ctx.drawImage(cv, Math.round(x) - dfx, top, dw, cv.height * s);
+    ctx.imageSmoothingEnabled = prev;
+    return;
+  }
   ctx.save();
-  ctx.translate(Math.round(x) + (FEET_X + 1) * s, top);
+  ctx.translate(Math.round(x) + dfx + s, top);
   ctx.scale(-1, 1);
-  ctx.drawImage(cv, 0, 0, FRAME_W * s, FRAME_H * s);
+  ctx.drawImage(cv, 0, 0, dw, cv.height * s);
   ctx.restore();
+  ctx.imageSmoothingEnabled = prev;
 }

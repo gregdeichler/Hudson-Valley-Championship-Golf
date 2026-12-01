@@ -103,7 +103,7 @@ export interface ShotParams {
   spinMult: number;
 }
 
-export function launch(b: Ball, p: ShotParams): void {
+export function launch(b: Ball, p: ShotParams, t?: Terrain): void {
   b.spin = p.spin;
   b.spinMult = p.spinMult;
   b.bounces = 0;
@@ -111,12 +111,14 @@ export function launch(b: Ball, p: ShotParams): void {
   b.lastDryX = b.x; b.lastDryY = b.y;
   b.maxZ = 0;
   b.keepBoost = p.club.chip ? 1.7 : 1;
+  const groundZ = t ? t.elevationAt(b.x, b.y) : 0;
+  b.z = groundZ;
   const hand = p.hand ?? 1;
   const dirA = p.aim + p.err * 0.045 * hand;
   const dx = Math.cos(dirA), dy = Math.sin(dirA);
   if (p.club.putter) {
     const v0 = Math.sqrt(2 * SURF[S.GREEN].fric * Math.max(0.05, p.carry));
-    b.vx = dx * v0; b.vy = dy * v0; b.vz = 0; b.z = 0;
+    b.vx = dx * v0; b.vy = dy * v0; b.vz = 0;
     b.ax = 0; b.ay = 0;
     b.phase = 'roll';
     return;
@@ -125,6 +127,17 @@ export function launch(b: Ball, p: ShotParams): void {
   let carry = p.carry;
   if (p.spin === SPIN.TOP) angle -= 3;
   if (p.spin === SPIN.BACK) { angle += 4; carry *= 0.95; }
+  let sideNudge = 0;
+  if (t) {
+    const lie = t.at(b.x, b.y);
+    if (lie === S.TEE || lie === S.FAIRWAY || lie === S.FRINGE || lie === S.ROUGH || lie === S.DEEP) {
+      const [gx, gy] = t.groundSlope(b.x, b.y);
+      const alongSlope = gx * dx + gy * dy;
+      const sideSlope = gx * (-dy) + gy * dx;
+      angle = Math.max(4, Math.min(62, angle + Math.max(-3.5, Math.min(4.5, alongSlope * 28))));
+      sideNudge = Math.max(-1.2, Math.min(1.2, -sideSlope * 10));
+    }
+  }
   const v0 = launchSpeed(carry, angle);
   const a = (angle * Math.PI) / 180;
   const vh = v0 * Math.cos(a);
@@ -135,15 +148,28 @@ export function launch(b: Ball, p: ShotParams): void {
   if (p.spin === SPIN.FADE) lat += 2.6 * p.spinMult;
   lat *= hand;
   // Right-hand perpendicular in screen coordinates (y down)
-  b.ax = -dy * lat; b.ay = dx * lat;
+  b.ax = -dy * (lat + sideNudge); b.ay = dx * (lat + sideNudge);
   b.phase = 'air';
 }
 
+export type TurfCondition = 'soft' | 'normal' | 'firm';
 export type StepEvent = null | 'bounce' | 'tree' | 'water' | 'ob' | 'holed' | 'stop' | 'lip';
 
-export function step(b: Ball, dt: number, t: Terrain, wind: { x: number; y: number }, pin: { x: number; y: number } | null, rand: () => number): StepEvent {
+export function step(
+  b: Ball,
+  dt: number,
+  t: Terrain,
+  wind: { x: number; y: number },
+  pin: { x: number; y: number } | null,
+  rand: () => number,
+  turf: TurfCondition = 'normal',
+): StepEvent {
   if (b.phase === 'stop') return null;
   if (b.lipCooldown > 0) b.lipCooldown -= dt;
+
+  const restMult = turf === 'soft' ? 0.72 : turf === 'firm' ? 1.28 : 1;
+  const keepMult = turf === 'soft' ? 0.78 : turf === 'firm' ? 1.15 : 1;
+  const fricMult = turf === 'soft' ? 1.25 : turf === 'firm' ? 0.78 : 1;
 
   if (b.phase === 'air') {
     b.vz -= G * dt;
@@ -151,16 +177,18 @@ export function step(b: Ball, dt: number, t: Terrain, wind: { x: number; y: numb
     b.vx = b.vx * k + (b.ax + wind.x * WIND_ACCEL) * dt;
     b.vy = b.vy * k + (b.ay + wind.y * WIND_ACCEL) * dt;
     b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
-    b.maxZ = Math.max(b.maxZ, b.z);
+    const groundZ = t.elevationAt(b.x, b.y);
+    const agl = b.z - groundZ;
+    b.maxZ = Math.max(b.maxZ, Math.max(0, agl));
     const sHere = t.at(b.x, b.y);
     if (sHere !== S.WATER && sHere !== S.OB && sHere !== S.ROAD) { b.lastDryX = b.x; b.lastDryY = b.y; }
 
     // Trees
-    if (b.z > 0.3) {
+    if (agl > 0.3) {
       for (const tr of t.treesNear(b.x, b.y)) {
         if (b.hitTrees.has(tr.id)) continue;
         const d2 = (b.x - tr.x) ** 2 + (b.y - tr.y) ** 2;
-        if (d2 < tr.r * tr.r && b.z < tr.h) {
+        if (d2 < tr.r * tr.r && agl < tr.h) {
           b.hitTrees.add(tr.id);
           const ang = rand() * Math.PI * 2;
           const sp = Math.hypot(b.vx, b.vy) * 0.18;
@@ -173,21 +201,21 @@ export function step(b: Ball, dt: number, t: Terrain, wind: { x: number; y: numb
       }
     }
 
-    if (b.z <= 0 && b.vz < 0) {
-      b.z = 0;
+    if (b.z <= groundZ && b.vz < 0) {
+      b.z = groundZ;
       const s = t.at(b.x, b.y);
       if (s === S.WATER) return 'water';
       if (s === S.OB) return 'ob';
       const hs = Math.hypot(b.vx, b.vy);
       if (pin && s === S.GREEN && Math.hypot(b.x - pin.x, b.y - pin.y) < CUP_R * 1.3 && hs < 9) return 'holed';
       const P = SURF[s];
-      b.vz = -b.vz * P.rest;
-      let keep = P.keep;
+      b.vz = -b.vz * Math.min(0.45, P.rest * restMult);
+      let keep = Math.min(0.88, P.keep * keepMult);
       if (b.bounces === 0) {
         keep = Math.min(0.85, keep * b.keepBoost);
         if (b.spin === SPIN.TOP) keep = Math.min(0.95, keep * (1 + 0.3 * b.spinMult));
         if (b.spin === SPIN.BACK) {
-          if (s === S.GREEN || s === S.FRINGE) keep = -0.1 * b.spinMult; // bites and spins back
+          if (s === S.GREEN || s === S.FRINGE) keep = -0.1 * b.spinMult * (turf === 'soft' ? 1.15 : turf === 'firm' ? 0.85 : 1); // bites and spins back
           else keep *= 0.45;
         }
       }
@@ -206,6 +234,8 @@ export function step(b: Ball, dt: number, t: Terrain, wind: { x: number; y: numb
   if (s === S.OB) return 'ob';
   if (s !== S.ROAD) { b.lastDryX = b.x; b.lastDryY = b.y; }
   const P = SURF[s];
+  const turfRoll = s === S.GREEN || s === S.FRINGE || s === S.FAIRWAY || s === S.TEE ? fricMult : 1;
+  const effFric = P.fric * turfRoll;
   let ax = 0, ay = 0;
   if (s === S.GREEN || s === S.FRINGE) {
     const [gx, gy] = t.grad(b.x, b.y);
@@ -213,9 +243,10 @@ export function step(b: Ball, dt: number, t: Terrain, wind: { x: number; y: numb
   }
   b.vx += ax * dt; b.vy += ay * dt;
   const sp = Math.hypot(b.vx, b.vy);
-  const dec = P.fric * dt;
+  const dec = effFric * dt;
   if (sp <= dec) { b.vx = 0; b.vy = 0; } else { b.vx *= (sp - dec) / sp; b.vy *= (sp - dec) / sp; }
   b.x += b.vx * dt; b.y += b.vy * dt;
+  b.z = t.elevationAt(b.x, b.y);
 
   if (pin) {
     const d = Math.hypot(b.x - pin.x, b.y - pin.y);

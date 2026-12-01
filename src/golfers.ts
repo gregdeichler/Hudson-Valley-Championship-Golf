@@ -20,6 +20,7 @@ export interface Golfer {
   talk?: number;     // chance (0-1) of a comment after a notable shot
   lines?: { good: string[]; bad: string[] };
   look: {
+    portrait?: number;
     skin: string;
     hair: string;
     hairStyle: HairStyle;
